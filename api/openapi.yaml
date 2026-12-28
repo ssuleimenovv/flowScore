@@ -733,6 +733,74 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /me/follows:
+    get:
+      tags: [auth]
+      operationId: getFollows
+      summary: The teams and players the user follows
+      description: IDs only, the latest followed first.
+      responses:
+        '200':
+          description: What the user follows
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Follows'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /me/follows/teams/{teamId}:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+    put:
+      tags: [auth]
+      operationId: followTeam
+      summary: Follow a team; following it twice is fine
+      responses:
+        '204':
+          description: Followed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/NotAnId'
+    delete:
+      tags: [auth]
+      operationId: unfollowTeam
+      summary: Stop following a team
+      responses:
+        '204':
+          description: Not followed any more
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/NotAnId'
+
+  /me/follows/players/{playerId}:
+    parameters:
+      - $ref: '#/components/parameters/PlayerId'
+    put:
+      tags: [auth]
+      operationId: followPlayer
+      summary: Follow a player; following it twice is fine
+      responses:
+        '204':
+          description: Followed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/NotAnId'
+    delete:
+      tags: [auth]
+      operationId: unfollowPlayer
+      summary: Stop following a player
+      responses:
+        '204':
+          description: Not followed any more
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/NotAnId'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -787,6 +855,14 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+
+    NotAnId:
+      description: Not an ESPN ID, which is a number
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
     NotFound:
       description: Match not found
       content:
@@ -2076,6 +2152,23 @@ components:
           format: email
         name:
           type: string
+
+    Follows:
+      type: object
+      required: [teams, players]
+      properties:
+        teams:
+          type: array
+          description: ESPN's team IDs
+          items:
+            type: string
+          example: ['382', '359']
+        players:
+          type: array
+          description: ESPN's player IDs
+          items:
+            type: string
+          example: ['253989']
 
     Refresh:
       type: object

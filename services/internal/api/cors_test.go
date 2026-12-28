@@ -50,6 +50,10 @@ func TestCORSAnswersPreflight(t *testing.T) {
 	if res.StatusCode != http.StatusNoContent || res.Header.Get("Access-Control-Allow-Headers") != "Content-Type, Authorization" {
 		t.Errorf("preflight: status %d, headers %v", res.StatusCode, res.Header)
 	}
+
+	if got := res.Header.Get("Access-Control-Allow-Methods"); got != "GET, POST, PUT, DELETE" {
+		t.Errorf("Allow-Methods = %q", got)
+	}
 }
 
 func TestCORSIgnoresOtherSites(t *testing.T) {

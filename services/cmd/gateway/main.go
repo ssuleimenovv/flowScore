@@ -83,6 +83,7 @@ func main() {
 	var users *db.Users
 	var codes *db.Codes
 	var sessions *db.Sessions
+	var follows *db.Follows
 	if url := os.Getenv("DATABASE_URL"); url != "" {
 		pool, err := db.Open(ctx, url)
 		if err != nil {
@@ -93,6 +94,7 @@ func main() {
 		users = &db.Users{Pool: pool}
 		codes = &db.Codes{Pool: pool}
 		sessions = &db.Sessions{Pool: pool}
+		follows = &db.Follows{Pool: pool}
 		log.Print("database: connected, schema up to date")
 	}
 
@@ -193,14 +195,16 @@ func main() {
 		if len(secret) < 32 {
 			log.Fatal("FLOWSCORE_JWT_SECRET: set a random secret of at least 32 characters")
 		}
+		tokens := auth.Tokens{Secret: []byte(secret), TTL: 15 * time.Minute}
 		api.Auth{
 			Users:    users,
 			Codes:    codes,
 			Hasher:   auth.Codes{Secret: []byte(secret)},
 			Mail:     mailer(),
-			Tokens:   auth.Tokens{Secret: []byte(secret), TTL: 15 * time.Minute},
+			Tokens:   tokens,
 			Sessions: sessions,
 		}.Register(mux)
+		api.RegisterFollows(mux, tokens, follows)
 	}
 
 	srv := &http.Server{

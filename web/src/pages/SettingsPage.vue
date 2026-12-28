@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import { useSessionStore } from '@/stores/session'
 
@@ -21,6 +21,11 @@ function leave() {
       <span class="name">{{ session.user.name }}</span>
       <span class="email">{{ session.user.email }}</span>
     </div>
+
+    <RouterLink to="/favorites" class="row fs-link">
+      Избранное
+      <AppIcon class="chevron" name="back" :size="18" />
+    </RouterLink>
     <button type="button" class="leave fs-press" @click="leave">
       <AppIcon class="icon" name="logout" :size="18" />
       Выйти
@@ -52,6 +57,24 @@ function leave() {
   overflow-wrap: anywhere;
   color: var(--fs-muted);
   font-size: var(--fs-text-subheadline);
+}
+
+/* The phone's tab bar has no "Избранное": this row is the way to it */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--fs-touch);
+  padding: 0 var(--fs-space-16);
+  border-radius: var(--fs-radius-md);
+  background: var(--fs-surface);
+  color: var(--fs-text);
+  text-decoration: none;
+}
+
+.chevron {
+  color: var(--fs-faint);
+  transform: scaleX(-1);
 }
 
 /* On the phone "Выйти" is a row of its own, as iOS settings have it */

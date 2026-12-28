@@ -86,7 +86,12 @@ export const router = createRouter({
       component: () => import('@/pages/SettingsPage.vue'),
       meta: { tab: 'profile', signedIn: true },
     },
-    { path: '/favorites', component: stub, meta: { tab: 'favorites', stubTitle: 'Избранное' } },
+    {
+      path: '/favorites',
+      name: 'favorites',
+      component: () => import('@/pages/FavoritesPage.vue'),
+      meta: { tab: 'favorites', inner: true, signedIn: true },
+    },
     { path: '/notifications', component: stub, meta: { inner: true, stubTitle: 'Уведомления' } },
     ...(import.meta.env.DEV ? devRoutes : []),
     {

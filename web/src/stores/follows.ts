@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { ref, shallowRef, watch } from 'vue'
 import { apiGet, apiSend } from '@/shared/api/http'
 import type { Follows } from '@/shared/api/types'
 import type { RequestStatus } from '@/shared/state/screenState'
@@ -14,6 +14,7 @@ export const useFollowsStore = defineStore('follows', () => {
   const teams = ref<string[]>([])
   const players = ref<string[]>([])
   const request = ref<RequestStatus>('idle')
+  const error = shallowRef<unknown>(null)
   const saving = new Set<string>()
 
   // Someone else's follows are not this user's: signed out or in as another,
@@ -49,8 +50,10 @@ export const useFollowsStore = defineStore('follows', () => {
       teams.value = got.teams
       players.value = got.players
       request.value = 'success'
-    } catch {
-      if (session.user?.id === owner) request.value = 'error'
+    } catch (err) {
+      if (session.user?.id !== owner) return
+      error.value = err
+      request.value = 'error'
     }
   }
 
@@ -75,5 +78,5 @@ export const useFollowsStore = defineStore('follows', () => {
     }
   }
 
-  return { teams, players, request, follows, load, toggle }
+  return { teams, players, request, error, follows, load, toggle }
 })

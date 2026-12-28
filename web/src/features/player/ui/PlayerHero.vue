@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FollowButton from '@/features/follows/ui/FollowButton.vue'
 import PlayerPhoto from '@/features/team/ui/PlayerPhoto.vue'
 import TeamLink from '@/features/team/ui/TeamLink.vue'
 import type { PlayerInfo } from '@/shared/api/types'
@@ -26,15 +27,21 @@ const { player } = defineProps<{ player: PlayerInfo }>()
         </template>
       </span>
     </div>
+    <FollowButton :id="player.id" class="follow" kind="player" />
   </section>
 </template>
 
 <style scoped>
-/* Phone, as on MobilePlayer: the photo beside the name */
+/* Phone, as on MobilePlayer: the photo beside the name, the button below */
 .card {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: var(--fs-space-16);
-  align-items: flex-end;
+  align-items: end;
+}
+
+.follow {
+  grid-column: 1 / -1;
 }
 
 .head {
@@ -64,12 +71,17 @@ const { player } = defineProps<{ player: PlayerInfo }>()
 /* Desktop, as on Player: one card, the line above the name */
 @media (min-width: 768px) {
   .card {
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: var(--fs-space-32);
     align-items: center;
     padding: var(--fs-space-32);
     border: 1px solid var(--fs-line);
     border-radius: var(--fs-radius-lg);
     background: var(--fs-surface);
+  }
+
+  .follow {
+    grid-column: auto;
   }
 
   .head {

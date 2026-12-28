@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { flowText } from '@/features/league/league'
+import FollowButton from '@/features/follows/ui/FollowButton.vue'
 import TeamBadge from '@/features/match/ui/TeamBadge.vue'
 import type { TeamPage } from '@/shared/api/types'
 import { teamLogo } from '@/shared/media/logos'
@@ -35,23 +36,27 @@ const flow = computed(() => averageFlow(page.matches, page.team.id))
         <li v-for="(r, i) in results" :key="i"><ResultChip :result="r" /></li>
       </ol>
     </div>
-    <div class="flow">
-      <span class="value">{{ flowText(flow) }}</span>
-      <span class="caption">
-        <span class="word">FLOW</span>
-        <span class="note">средний за сезон</span>
-      </span>
+    <div class="side">
+      <div class="flow">
+        <span class="value">{{ flowText(flow) }}</span>
+        <span class="caption">
+          <span class="word">FLOW</span>
+          <span class="note">средний за сезон</span>
+        </span>
+      </div>
+      <FollowButton :id="page.team.id" class="follow" kind="team" />
     </div>
   </section>
 </template>
 
 <style scoped>
-/* Phone, as on MobileTeam: crest and name, then the form and the Flow */
+/* Phone, as on MobileTeam: crest and name, the form and the Flow, the button */
 .card {
   display: grid;
   grid-template-areas:
     'badge head head'
-    'form form flow';
+    'form form flow'
+    'follow follow follow';
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 14px;
   align-items: center;
@@ -107,6 +112,15 @@ const flow = computed(() => averageFlow(page.matches, page.team.id))
   list-style: none;
 }
 
+/* The Flow and the button are one column on the desktop only */
+.side {
+  display: contents;
+}
+
+.follow {
+  grid-area: follow;
+}
+
 .flow {
   display: flex;
   grid-area: flow;
@@ -145,8 +159,8 @@ const flow = computed(() => averageFlow(page.matches, page.team.id))
 @media (min-width: 768px) {
   .card {
     grid-template-areas:
-      'badge head flow'
-      'badge form flow';
+      'badge head side'
+      'badge form side';
     column-gap: 28px;
     row-gap: var(--fs-space-12);
     padding: var(--fs-space-32);
@@ -162,6 +176,14 @@ const flow = computed(() => averageFlow(page.matches, page.team.id))
 
   .name {
     font-size: 56px;
+  }
+
+  .side {
+    display: flex;
+    grid-area: side;
+    flex-direction: column;
+    gap: 14px;
+    align-items: flex-end;
   }
 
   .flow {

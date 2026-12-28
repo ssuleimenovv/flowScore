@@ -36,6 +36,15 @@ export function apiPost<T>(path: string, body: unknown, signal?: AbortSignal): P
   })
 }
 
+// PUT or DELETE with no body, for what the signed-in user follows: the URL
+// says it all, and the answer is 204
+export function apiSend(method: 'PUT' | 'DELETE', path: string, token: string): Promise<void> {
+  return request<void>(path, {
+    method,
+    headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+  })
+}
+
 async function request<T>(path: string, init: RequestInit): Promise<T> {
   const { signal } = init
   let res: Response

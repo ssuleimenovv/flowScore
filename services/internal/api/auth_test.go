@@ -97,6 +97,36 @@ func (f fakeCodes) Use(_ context.Context, userID, purpose, hash string) (int, er
 	return db.MaxAttempts - c.tries, db.ErrWrongCode
 }
 
+// fakeSessions is the sessions table: the user's ID by the token's hash
+type fakeSessions map[string]string
+
+func (f fakeSessions) Start(_ context.Context, userID, hash string, _ time.Duration) error {
+	f[hash] = userID
+	return nil
+}
+
+func (f fakeSessions) Extend(_ context.Context, hash string, _ time.Duration) (string, error) {
+	id, ok := f[hash]
+	if !ok {
+		return "", db.ErrNoSession
+	}
+	return id, nil
+}
+
+func (f fakeSessions) End(_ context.Context, hash string) error {
+	delete(f, hash)
+	return nil
+}
+
+func (f fakeSessions) EndAll(_ context.Context, userID string) error {
+	for hash, id := range f {
+		if id == userID {
+			delete(f, hash)
+		}
+	}
+	return nil
+}
+
 // outbox keeps the emails instead of sending them
 type outbox struct {
 	sent []mail.Message
@@ -130,11 +160,12 @@ func newAuthServer(t *testing.T) authServer {
 	}
 	mux := http.NewServeMux()
 	Auth{
-		Users:  s.users,
-		Codes:  s.codes,
-		Hasher: auth.Codes{Secret: []byte("a secret of at least thirty-two bytes")},
-		Mail:   s.box,
-		Tokens: s.tokens,
+		Users:    s.users,
+		Codes:    s.codes,
+		Hasher:   auth.Codes{Secret: []byte("a secret of at least thirty-two bytes")},
+		Mail:     s.box,
+		Tokens:   s.tokens,
+		Sessions: fakeSessions{},
 	}.Register(mux)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
@@ -317,5 +348,76 @@ func TestResetPassword(t *testing.T) {
 		if res := post(t, s.url+"/auth/reset", `{"email":"`+email+`","code":"`+code+`","password":"newpass33"}`, &body); res.StatusCode != http.StatusGone {
 			t.Errorf("%s: %d, want 410", email, res.StatusCode)
 		}
+	}
+}
+
+func TestSession(t *testing.T) {
+	s := newAuthServer(t)
+	hash, _ := auth.HashPassword("flowscore1")
+	u, _ := s.users.Create(context.Background(), "ayan@mail.com", "Аян", hash)
+	s.users.MarkVerified(context.Background(), u.ID)
+
+	login := func() session {
+		t.Helper()
+		var sess session
+		res := post(t, s.url+"/auth/login", `{"email":"ayan@mail.com","password":"flowscore1"}`, &sess)
+		if res.StatusCode != http.StatusOK || sess.RefreshToken == "" {
+			t.Fatalf("sign in: %d %+v", res.StatusCode, sess)
+		}
+		return sess
+	}
+	refresh := func(token string) (int, session) {
+		t.Helper()
+		var sess session
+		res := post(t, s.url+"/auth/refresh", `{"refreshToken":"`+token+`"}`, &sess)
+		return res.StatusCode, sess
+	}
+	phone, laptop := login(), login()
+
+	// A new access token, the same refresh token
+	code, got := refresh(phone.RefreshToken)
+	if code != http.StatusOK || got.RefreshToken != phone.RefreshToken || got.User.Name != "Аян" {
+		t.Errorf("refresh: %d %+v", code, got)
+	}
+	if id, err := s.tokens.UserID(got.Token); err != nil || id != u.ID {
+		t.Errorf("the new token names %q, %v", id, err)
+	}
+	for _, token := range []string{"", "made up", phone.Token} {
+		if code, _ := refresh(token); code != http.StatusUnauthorized {
+			t.Errorf("refresh with %q: %d, want 401", token, code)
+		}
+	}
+
+	// Signing out on the phone leaves the laptop in; twice is fine
+	for range 2 {
+		res, err := http.Post(s.url+"/auth/logout", "application/json", strings.NewReader(`{"refreshToken":"`+phone.RefreshToken+`"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != http.StatusNoContent {
+			t.Errorf("sign out: %d, want 204", res.StatusCode)
+		}
+	}
+	if code, _ := refresh(phone.RefreshToken); code != http.StatusUnauthorized {
+		t.Errorf("the phone after signing out: %d, want 401", code)
+	}
+	if code, _ := refresh(laptop.RefreshToken); code != http.StatusOK {
+		t.Errorf("the laptop: %d, want 200", code)
+	}
+
+	// A new password signs out everywhere but here
+	var body map[string]any
+	post(t, s.url+"/auth/forgot", `{"email":"ayan@mail.com"}`, &body)
+	var here session
+	res := post(t, s.url+"/auth/reset", `{"email":"ayan@mail.com","code":"`+s.box.code()+`","password":"newpass22"}`, &here)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("reset: %d", res.StatusCode)
+	}
+	if code, _ := refresh(laptop.RefreshToken); code != http.StatusUnauthorized {
+		t.Errorf("the laptop after a new password: %d, want 401", code)
+	}
+	if code, _ := refresh(here.RefreshToken); code != http.StatusOK {
+		t.Errorf("here after a new password: %d, want 200", code)
 	}
 }

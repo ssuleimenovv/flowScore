@@ -30,14 +30,23 @@ type CodeStore interface {
 	Use(ctx context.Context, userID, purpose, hash string) (int, error)
 }
 
+// SessionStore keeps where the users are signed in: db.Sessions.
+type SessionStore interface {
+	Start(ctx context.Context, userID, hash string, ttl time.Duration) error
+	Extend(ctx context.Context, hash string, ttl time.Duration) (string, error)
+	End(ctx context.Context, hash string) error
+	EndAll(ctx context.Context, userID string) error
+}
+
 // Auth is signing up and in: the users, the email codes and the way they
-// are sent, and the access tokens.
+// are sent, the access tokens and the sessions that renew them.
 type Auth struct {
-	Users  Accounts
-	Codes  CodeStore
-	Hasher auth.Codes
-	Mail   mail.Sender
-	Tokens auth.Tokens
+	Users    Accounts
+	Codes    CodeStore
+	Hasher   auth.Codes
+	Mail     mail.Sender
+	Tokens   auth.Tokens
+	Sessions SessionStore
 }
 
 // A code counts for 10 minutes; a new one goes out at most once a minute
@@ -45,6 +54,9 @@ const (
 	codeTTL = 10 * time.Minute
 	codeGap = time.Minute
 )
+
+// A device stays signed in for 60 days after its last visit
+const sessionTTL = 60 * 24 * time.Hour
 
 // Register adds the auth routes of api/openapi.yaml.
 func (a Auth) Register(mux *http.ServeMux) {
@@ -54,6 +66,8 @@ func (a Auth) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/auth/resend", a.resend)
 	mux.HandleFunc("POST /api/v1/auth/forgot", a.forgot)
 	mux.HandleFunc("POST /api/v1/auth/reset", a.reset)
+	mux.HandleFunc("POST /api/v1/auth/refresh", a.refresh)
+	mux.HandleFunc("POST /api/v1/auth/logout", a.logout)
 	mux.HandleFunc("GET /api/v1/me", signedIn(a.Tokens, a.me))
 }
 
@@ -64,10 +78,11 @@ type user struct {
 }
 
 // session is what a confirmed sign-in gets: the token to send from now on,
-// and who it is
+// the one to renew it with, and who it is
 type session struct {
-	Token string `json:"token"`
-	User  user   `json:"user"`
+	Token        string `json:"token"`
+	RefreshToken string `json:"refreshToken"`
+	User         user   `json:"user"`
 }
 
 // pending is the answer while a code is on its way: the email it went to
@@ -150,7 +165,7 @@ func (a Auth) login(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusForbidden, "Email not verified")
 		return
 	}
-	a.writeSession(w, http.StatusOK, u)
+	a.startSession(w, r, u)
 }
 
 // verify checks the code from the email. The right one confirms the email
@@ -178,7 +193,7 @@ func (a Auth) verify(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "verify", err)
 		return
 	}
-	a.writeSession(w, http.StatusOK, u)
+	a.startSession(w, r, u)
 }
 
 // resend sends a new code. It answers an unknown or confirmed email the same,
@@ -263,7 +278,56 @@ func (a Auth) reset(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "reset", err)
 		return
 	}
-	a.writeSession(w, http.StatusOK, u)
+	// Whoever knew the old password is signed out everywhere
+	if err := a.Sessions.EndAll(r.Context(), u.ID); err != nil {
+		serverError(w, "reset", err)
+		return
+	}
+	a.startSession(w, r, u)
+}
+
+// refresh trades a refresh token for a new access token and counts the
+// session's 60 days anew. The refresh token stays the same, so two tabs
+// renewing at once do not sign each other out
+func (a Auth) refresh(w http.ResponseWriter, r *http.Request) {
+	token, ok := readRefresh(w, r)
+	if !ok {
+		return
+	}
+	id, err := a.Sessions.Extend(r.Context(), auth.HashRefresh(token), sessionTTL)
+	if errors.Is(err, db.ErrNoSession) {
+		writeProblem(w, http.StatusUnauthorized, "Session expired")
+		return
+	}
+	if err != nil {
+		serverError(w, "refresh", err)
+		return
+	}
+	u, err := a.Users.ByID(r.Context(), id)
+	// The account was deleted a moment ago
+	if errors.Is(err, db.ErrNoUser) {
+		writeProblem(w, http.StatusUnauthorized, "Session expired")
+		return
+	}
+	if err != nil {
+		serverError(w, "refresh", err)
+		return
+	}
+	a.writeSession(w, u, token)
+}
+
+// logout ends the session of one device. It needs no access token, which may
+// have expired by then, and a session already gone is fine too
+func (a Auth) logout(w http.ResponseWriter, r *http.Request) {
+	token, ok := readRefresh(w, r)
+	if !ok {
+		return
+	}
+	if err := a.Sessions.End(r.Context(), auth.HashRefresh(token)); err != nil {
+		serverError(w, "sign out", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (a Auth) me(w http.ResponseWriter, r *http.Request, userID string) {
@@ -312,13 +376,43 @@ func (a Auth) useCode(ctx context.Context, w http.ResponseWriter, u db.User, pur
 	return true
 }
 
-func (a Auth) writeSession(w http.ResponseWriter, status int, u db.User) {
+// startSession signs a device in: a new refresh token, kept as its hash
+func (a Auth) startSession(w http.ResponseWriter, r *http.Request, u db.User) {
+	refresh, err := auth.NewRefresh()
+	if err != nil {
+		serverError(w, "session", err)
+		return
+	}
+	if err := a.Sessions.Start(r.Context(), u.ID, auth.HashRefresh(refresh), sessionTTL); err != nil {
+		serverError(w, "session", err)
+		return
+	}
+	a.writeSession(w, u, refresh)
+}
+
+func (a Auth) writeSession(w http.ResponseWriter, u db.User, refresh string) {
 	token, err := a.Tokens.Issue(u.ID, time.Now())
 	if err != nil {
 		serverError(w, "token", err)
 		return
 	}
-	writeJSON(w, status, session{Token: token, User: user{ID: u.ID, Email: u.Email, Name: u.Name}})
+	writeJSON(w, http.StatusOK, session{
+		Token:        token,
+		RefreshToken: refresh,
+		User:         user{ID: u.ID, Email: u.Email, Name: u.Name},
+	})
+}
+
+func readRefresh(w http.ResponseWriter, r *http.Request) (string, bool) {
+	var in struct {
+		RefreshToken string `json:"refreshToken"`
+	}
+	body := http.MaxBytesReader(w, r.Body, 4<<10)
+	if err := json.NewDecoder(body).Decode(&in); err != nil {
+		writeProblem(w, http.StatusBadRequest, "Invalid request")
+		return "", false
+	}
+	return in.RefreshToken, true
 }
 
 func readCredentials(w http.ResponseWriter, r *http.Request) (credentials, bool) {

@@ -82,6 +82,7 @@ func main() {
 	var archive *db.Matches
 	var users *db.Users
 	var codes *db.Codes
+	var sessions *db.Sessions
 	if url := os.Getenv("DATABASE_URL"); url != "" {
 		pool, err := db.Open(ctx, url)
 		if err != nil {
@@ -91,6 +92,7 @@ func main() {
 		archive = &db.Matches{Pool: pool}
 		users = &db.Users{Pool: pool}
 		codes = &db.Codes{Pool: pool}
+		sessions = &db.Sessions{Pool: pool}
 		log.Print("database: connected, schema up to date")
 	}
 
@@ -192,11 +194,12 @@ func main() {
 			log.Fatal("FLOWSCORE_JWT_SECRET: set a random secret of at least 32 characters")
 		}
 		api.Auth{
-			Users:  users,
-			Codes:  codes,
-			Hasher: auth.Codes{Secret: []byte(secret)},
-			Mail:   mailer(),
-			Tokens: auth.Tokens{Secret: []byte(secret), TTL: 15 * time.Minute},
+			Users:    users,
+			Codes:    codes,
+			Hasher:   auth.Codes{Secret: []byte(secret)},
+			Mail:     mailer(),
+			Tokens:   auth.Tokens{Secret: []byte(secret), TTL: 15 * time.Minute},
+			Sessions: sessions,
 		}.Register(mux)
 	}
 

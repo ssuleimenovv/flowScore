@@ -25,6 +25,7 @@ export type IconName =
   | 'target'
   | 'eye'
   | 'mail'
+  | 'logout'
 
 interface Shape {
   paths: string[]
@@ -86,6 +87,10 @@ const icons: Record<IconName, Shape> = {
       'M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z',
       'M3 7l9 6 9-6',
     ],
+  },
+
+  logout: {
+    paths: ['M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3'],
   },
 
   target: {

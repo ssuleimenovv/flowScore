@@ -658,6 +658,63 @@ paths:
                   - $ref: '#/components/schemas/WrongCode'
                   - $ref: '#/components/schemas/Problem'
 
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refresh
+      summary: A new access token for a refresh token
+      description: Counts the session's 60 days anew. The refresh token stays the same.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Refresh'
+      responses:
+        '200':
+          description: Still signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          description: Not a JSON body
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: 'Signed out, expired or never was: sign in again'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Sign this device out
+      description: Needs no access token. A session already gone gets 204 too.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Refresh'
+      responses:
+        '204':
+          description: Signed out
+        '400':
+          description: Not a JSON body
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /me:
     get:
       tags: [auth]
@@ -1992,13 +2049,18 @@ components:
           type: string
 
     Session:
-      description: 'The access token to send as "Authorization: Bearer" from now on, and who it is'
+      description: 'The access token to send as "Authorization: Bearer" from now on, the one to renew it with, and who it is'
       type: object
-      required: [token, user]
+      required: [token, refreshToken, user]
       properties:
         token:
           type: string
           description: JWT (HS256), counts for 15 minutes
+        refreshToken:
+          type: string
+          description: |
+            Gets a new access token at /auth/refresh. It counts for 60 days
+            after its last use, and stays the same when used.
         user:
           $ref: '#/components/schemas/User'
 
@@ -2013,6 +2075,13 @@ components:
           type: string
           format: email
         name:
+          type: string
+
+    Refresh:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
           type: string
 
     Pending:

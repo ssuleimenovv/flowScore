@@ -49,6 +49,7 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
   if (!res.ok) {
     throw new ApiError(res.status, await readProblem(res))
   }
+  if (res.status === 204) return undefined as T // done, and nothing to tell
   return (await res.json()) as T
 }
 

@@ -82,8 +82,9 @@ export const router = createRouter({
     { path: '/search', component: stub, meta: { tab: 'search', stubTitle: 'Поиск' } },
     {
       path: '/settings',
-      component: stub,
-      meta: { tab: 'profile', stubTitle: 'Настройки', signedIn: true },
+      name: 'settings',
+      component: () => import('@/pages/SettingsPage.vue'),
+      meta: { tab: 'profile', signedIn: true },
     },
     { path: '/favorites', component: stub, meta: { tab: 'favorites', stubTitle: 'Избранное' } },
     { path: '/notifications', component: stub, meta: { inner: true, stubTitle: 'Уведомления' } },

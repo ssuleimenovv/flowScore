@@ -20,7 +20,7 @@ const { art } = useBackdrop()
 const scrolled = useScrolledPast(240)
 const onArt = computed(() => art.value !== null && !scrolled.value)
 
-// A kept token may have expired since the last visit: the server says whose it is
+// The kept access token has likely expired since the last visit: get a new one
 void useSessionStore().check()
 </script>
 

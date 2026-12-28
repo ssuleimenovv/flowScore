@@ -80,7 +80,7 @@ describe('session', () => {
     localStorage.setItem('fs-session', JSON.stringify(session))
     const fetch = respond(200, { ...session, token: 't2' })
     const store = useSessionStore()
-    const send = vi.fn(async (token: string) => {
+    const send = vi.fn<(token: string) => Promise<string>>(async (token) => {
       if (token === 't1') throw new ApiError(401, null)
       return token
     })

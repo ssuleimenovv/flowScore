@@ -8,7 +8,8 @@ import { darkTeamLogo } from '@/shared/media/logos'
 // "lg" is the desktop scoreboard, "md" the phone one, "sm" a card on the home
 // screen, "xs" a row of the league table, "mini" a team's name in a list.
 // Without a side the tile is neutral.
-// "hero" the team page's card
+// "hero" the team page's card, "club" a club's card in "Избранное", "list"
+// a row of clubs to follow
 const {
   code,
   side,
@@ -18,7 +19,7 @@ const {
   code: string
   side?: Side
   logo?: string | null
-  size?: 'hero' | 'lg' | 'md' | 'sm' | 'xs' | 'mini'
+  size?: 'hero' | 'club' | 'lg' | 'md' | 'list' | 'sm' | 'xs' | 'mini'
 }>()
 
 const failed = ref(false)
@@ -88,6 +89,23 @@ watch(
   }
 }
 
+/* "Избранное": 52px on the phone, 76px on the desktop */
+.club {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  font-size: var(--fs-text-headline);
+}
+
+@media (min-width: 768px) {
+  .club {
+    width: 76px;
+    height: 76px;
+    border-radius: 21px;
+    font-size: 24px;
+  }
+}
+
 .lg {
   width: 72px;
   height: 72px;
@@ -100,6 +118,13 @@ watch(
   height: 52px;
   border-radius: 15px;
   font-size: var(--fs-text-headline);
+}
+
+.list {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  font-size: 13px;
 }
 
 .sm {

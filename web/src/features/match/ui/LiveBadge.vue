@@ -3,12 +3,17 @@ import { computed } from 'vue'
 import type { Match } from '@/shared/api/types'
 
 // "● LIVE 72′" from the Match boards. Other statuses get a quiet grey pill.
-const { status, minute } = defineProps<{ status: Match['status']; minute: string }>()
+// short: the minute alone, where the card says the rest
+const {
+  status,
+  minute,
+  short = false,
+} = defineProps<{ status: Match['status']; minute: string; short?: boolean }>()
 
 const label = computed(() => {
   switch (status) {
     case 'live':
-      return `LIVE ${minute}`
+      return short ? minute : `LIVE ${minute}`
     case 'halftime':
       return 'ПЕРЕРЫВ'
     case 'finished':

@@ -1,4 +1,4 @@
-import { onScopeDispose, readonly, ref } from 'vue'
+import { onScopeDispose, readonly, ref, shallowRef } from 'vue'
 import type { IconName } from '@/shared/ui/AppIcon.vue'
 
 export type TabId = 'home' | 'leagues' | 'simulator' | 'search' | 'profile' | 'favorites'
@@ -36,6 +36,23 @@ export function useNavTitle() {
     title: readonly(title),
     setTitle(next: { title: string; subtitle?: string } | null) {
       title.value = next
+    },
+  }
+}
+
+// The page's own button in the mobile nav bar, in the place of the theme
+// toggle: «Изменить» of "Избранное". null for none.
+export interface NavAction {
+  label: string
+  run: () => void
+}
+const action = shallowRef<NavAction | null>(null)
+
+export function useNavAction() {
+  return {
+    action: readonly(action),
+    setAction(next: NavAction | null) {
+      action.value = next
     },
   }
 }

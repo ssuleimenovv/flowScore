@@ -7,17 +7,19 @@ const {
   tone = 'accent',
   title,
   text,
+  actionLabel,
 } = defineProps<{
   icon: IconName
   tone?: 'ok' | 'accent'
   title: string
   text?: string
+  actionLabel?: string
 }>()
-defineEmits<{ close: [] }>()
+defineEmits<{ close: []; act: [] }>()
 </script>
 
 <template>
-  <div class="toast">
+  <div class="toast" :class="{ 'with-action': actionLabel }">
     <span class="tile" :class="tone">
       <AppIcon :name="icon" :size="18" />
     </span>
@@ -25,6 +27,9 @@ defineEmits<{ close: [] }>()
       <span class="title">{{ title }}</span>
       <span v-if="text" class="text">{{ text }}</span>
     </div>
+    <button v-if="actionLabel" type="button" class="action fs-link" @click="$emit('act')">
+      {{ actionLabel }}
+    </button>
     <button type="button" class="close fs-press" aria-label="Закрыть" @click="$emit('close')">
       <AppIcon name="close" :size="16" />
     </button>
@@ -41,6 +46,24 @@ defineEmits<{ close: [] }>()
   border: 1px solid var(--fs-line);
   border-radius: 14px;
   background: var(--fs-surface);
+}
+
+/* One line and its button: all on one axis */
+.with-action {
+  grid-template-columns: 36px minmax(0, 1fr) auto 32px;
+  align-items: center;
+  padding-block: 8px;
+}
+
+.action {
+  height: var(--fs-touch);
+  padding: 0 var(--fs-space-4);
+  border: 0;
+  background: none;
+  color: var(--fs-home);
+  font-size: var(--fs-text-subheadline);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .tile {

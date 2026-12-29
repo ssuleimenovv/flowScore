@@ -172,6 +172,13 @@
 :root,
 .fs-tinted {
   --fs-tint-soft: color-mix(in srgb, var(--fs-tint) 16%, transparent);
+  /* The accent laid over a card: a club's card, a player's number (StubScreensExtended) */
+  --fs-tint-wash: color-mix(in srgb, var(--fs-tint) 26%, var(--fs-surface));
+}
+
+:root[data-theme='light'],
+:root[data-theme='light'] .fs-tinted {
+  --fs-tint-wash: color-mix(in srgb, var(--fs-tint) 16%, var(--fs-surface));
 }
 
 /* On a competition's artwork (CompetitionBackdropsExtended) the text is white

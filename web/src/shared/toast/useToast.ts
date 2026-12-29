@@ -7,6 +7,8 @@ export interface Toast {
   tone: 'ok' | 'accent'
   title: string
   text?: string
+  // A way back, as in «Chelsea: убрано · Вернуть»; the toast goes once it is used
+  action?: { label: string; run: () => void }
 }
 
 export type ToastInput = Omit<Toast, 'id'> & { duration?: number }

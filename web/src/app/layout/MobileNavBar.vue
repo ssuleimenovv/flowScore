@@ -3,15 +3,16 @@ import { RouterLink, useRouter } from 'vue-router'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import AppLogo from '@/shared/ui/AppLogo.vue'
 import ThemeToggle from './ThemeToggle.vue'
-import { useNavTitle } from './navigation'
+import { useNavAction, useNavTitle } from './navigation'
 
 // "root" is a tab screen (logo, bell, theme); "inner" is a pushed screen
-// (Назад, title, theme), as on MobileMatch.
+// (Назад, title, then the page's own button or the theme), as on MobileMatch.
 // onArt: the bar lies clear on a competition's artwork, its text white
 defineProps<{ inner: boolean; onArt?: boolean }>()
 
 const router = useRouter()
 const { title } = useNavTitle()
+const { action } = useNavAction()
 
 function back() {
   // Opened by a direct link, there is no page to go back to
@@ -45,7 +46,10 @@ function back() {
         <span v-if="title?.subtitle" class="title-sub">{{ title.subtitle }}</span>
       </div>
       <div class="end">
-        <ThemeToggle variant="plain" />
+        <button v-if="action" type="button" class="action fs-link" @click="action.run()">
+          {{ action.label }}
+        </button>
+        <ThemeToggle v-else variant="plain" />
       </div>
     </div>
   </header>
@@ -131,6 +135,16 @@ function back() {
   align-items: center;
   height: var(--fs-touch);
   padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fs-home);
+  font-size: var(--fs-text-body);
+  cursor: pointer;
+}
+
+.action {
+  height: var(--fs-touch);
+  padding: 0 var(--fs-space-8);
   border: 0;
   background: none;
   color: var(--fs-home);

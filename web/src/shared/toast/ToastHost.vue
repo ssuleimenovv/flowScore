@@ -3,6 +3,11 @@ import AppToast from './AppToast.vue'
 import { useToast } from './useToast'
 
 const { toasts, dismiss } = useToast()
+
+function act(id: number, run?: () => void) {
+  dismiss(id)
+  run?.()
+}
 </script>
 
 <template>
@@ -15,8 +20,10 @@ const { toasts, dismiss } = useToast()
       :tone="t.tone"
       :title="t.title"
       :text="t.text"
+      :action-label="t.action?.label"
       class="item"
       @close="dismiss(t.id)"
+      @act="act(t.id, t.action?.run)"
     />
   </TransitionGroup>
 </template>

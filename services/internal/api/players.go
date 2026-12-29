@@ -9,6 +9,7 @@ import (
 
 	"github.com/ssuleimenovv/flowscore/services/internal/event"
 	"github.com/ssuleimenovv/flowscore/services/internal/live"
+	"github.com/ssuleimenovv/flowscore/services/internal/photo"
 	"github.com/ssuleimenovv/flowscore/services/internal/provider/espn"
 	"github.com/ssuleimenovv/flowscore/services/internal/season"
 )
@@ -32,13 +33,14 @@ func RegisterPlayers(mux *http.ServeMux, seasons Seasons, athletes Athletes, ids
 }
 
 type playerInfo struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Number   string `json:"number"`   // "" when ESPN gives none
-	Position string `json:"position"` // goalkeeper, defender, midfielder or forward; "" for none
-	Age      int    `json:"age"`
-	Country  string `json:"country"`
-	Team     *team  `json:"team"` // null for a player without a club
+	ID       string       `json:"id"`
+	Name     string       `json:"name"`
+	Number   string       `json:"number"`   // "" when ESPN gives none
+	Position string       `json:"position"` // goalkeeper, defender, midfielder or forward; "" for none
+	Age      int          `json:"age"`
+	Country  string       `json:"country"`
+	Team     *team        `json:"team"`  // null for a player without a club
+	Photo    *photo.Photo `json:"photo"` // null when Commons has none
 }
 
 type playerMatch struct {
@@ -82,6 +84,7 @@ func playerHandler(seasons Seasons, kept *cache[espn.Athlete], ids []string) htt
 		p := playerPage{
 			Player: playerInfo{
 				ID: a.ID, Name: a.Name, Number: a.Jersey, Position: a.Position, Age: a.Age, Country: a.Country,
+				Photo: photo.Of(a.ID),
 			},
 			Colors:  []string{},
 			Matches: []playerMatch{},

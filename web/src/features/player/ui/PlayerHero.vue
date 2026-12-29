@@ -3,7 +3,7 @@ import FollowButton from '@/features/follows/ui/FollowButton.vue'
 import PlayerPhoto from '@/features/team/ui/PlayerPhoto.vue'
 import TeamLink from '@/features/team/ui/TeamLink.vue'
 import type { PlayerInfo } from '@/shared/api/types'
-import { aboutLine } from '../player'
+import { aboutLine, photoCredit } from '../player'
 
 // The player's card from the Player board: photo with the number, the line,
 // the name. On the phone (MobilePlayer) it lies right on the page, and the
@@ -13,7 +13,7 @@ const { player } = defineProps<{ player: PlayerInfo }>()
 
 <template>
   <section class="card fs-in">
-    <PlayerPhoto :number="player.number" size="hero" />
+    <PlayerPhoto :photo="player.photo" :number="player.number" size="hero" />
     <div class="head">
       <h1 class="name">{{ player.name }}</h1>
       <span class="about">
@@ -26,6 +26,16 @@ const { player } = defineProps<{ player: PlayerInfo }>()
           </span>
         </template>
       </span>
+      <!-- The photo's licence asks for its author and a link to its page -->
+      <a
+        v-if="player.photo"
+        class="credit"
+        :href="player.photo.page"
+        target="_blank"
+        rel="noopener"
+      >
+        {{ photoCredit(player.photo) }}
+      </a>
     </div>
     <FollowButton :id="player.id" class="follow" kind="player" />
   </section>
@@ -42,6 +52,14 @@ const { player } = defineProps<{ player: PlayerInfo }>()
 
 .follow {
   grid-column: 1 / -1;
+}
+
+.credit {
+  overflow: hidden;
+  color: var(--fs-faint);
+  font-size: var(--fs-text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .head {
@@ -87,6 +105,11 @@ const { player } = defineProps<{ player: PlayerInfo }>()
   .head {
     flex-direction: column-reverse;
     gap: var(--fs-space-12);
+  }
+
+  /* The column runs upwards, so the first one is the lowest */
+  .credit {
+    order: -1;
   }
 
   .name {

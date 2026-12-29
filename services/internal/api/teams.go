@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ssuleimenovv/flowscore/services/internal/live"
+	"github.com/ssuleimenovv/flowscore/services/internal/photo"
 	"github.com/ssuleimenovv/flowscore/services/internal/provider/espn"
 	"github.com/ssuleimenovv/flowscore/services/internal/season"
 )
@@ -147,12 +148,13 @@ func resultOf(s live.Score, home, won, lost bool) string {
 }
 
 type squadPlayer struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Number   string `json:"number"`   // "" when ESPN gives none
-	Position string `json:"position"` // goalkeeper, defender, midfielder or forward; "" for none
-	Age      int    `json:"age"`
-	Country  string `json:"country"`
+	ID       string       `json:"id"`
+	Name     string       `json:"name"`
+	Number   string       `json:"number"`   // "" when ESPN gives none
+	Position string       `json:"position"` // goalkeeper, defender, midfielder or forward; "" for none
+	Age      int          `json:"age"`
+	Country  string       `json:"country"`
+	Photo    *photo.Photo `json:"photo"` // null when Commons has none
 }
 
 type squadList struct {
@@ -182,6 +184,7 @@ func squadHandler(seasons Seasons, kept *cache[[]espn.Player], ids []string) htt
 		for _, p := range players {
 			items = append(items, squadPlayer{
 				ID: p.ID, Name: p.Name, Number: p.Jersey, Position: p.Position, Age: p.Age, Country: p.Country,
+				Photo: photo.Of(p.ID),
 			})
 		}
 		// As on the board: the goalkeepers first, each line by number

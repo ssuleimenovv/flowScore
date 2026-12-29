@@ -1,17 +1,26 @@
 <script setup lang="ts">
-// A player's photo square from the Team board. ESPN has photos of few
-// players, so it holds the board's silhouette. "number" pins the shirt
-// number to its corner, as on MobileTeam; the desktop has a column for it.
+import type { PlayerPhoto } from '@/shared/api/types'
+import PlayerImage from '@/shared/ui/PlayerImage.vue'
+
+// A player's photo square from the Team board; the board's silhouette for a
+// player without one. "number" pins the shirt number to its corner, as on
+// MobileTeam; the desktop has a column for it.
 // "hero" is the player page's: 104 px on MobilePlayer, 200 px on Player
-const { number = '', size = 'row' } = defineProps<{ number?: string; size?: 'row' | 'hero' }>()
+const {
+  photo,
+  number = '',
+  size = 'row',
+} = defineProps<{ photo: PlayerPhoto | null; number?: string; size?: 'row' | 'hero' }>()
 </script>
 
 <template>
   <span class="photo" :class="size" aria-hidden="true">
-    <svg viewBox="0 0 48 48" preserveAspectRatio="xMidYMax meet">
-      <circle cx="24" cy="19" r="8.5" />
-      <path d="M7 48c1.5-10 8.5-15.5 17-15.5S39.5 38 41 48z" />
-    </svg>
+    <PlayerImage :photo :small="size === 'row'">
+      <svg viewBox="0 0 48 48" preserveAspectRatio="xMidYMax meet">
+        <circle cx="24" cy="19" r="8.5" />
+        <path d="M7 48c1.5-10 8.5-15.5 17-15.5S39.5 38 41 48z" />
+      </svg>
+    </PlayerImage>
     <span v-if="number" class="number">{{ number }}</span>
   </span>
 </template>

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 )
 
 // Player is one player of a team's squad for the season
@@ -14,6 +15,7 @@ type Player struct {
 	Position string // goalkeeper, defender, midfielder or forward; "" for none
 	Age      int
 	Country  string // "Portugal"
+	Born     string // "1997-05-14"; "" when ESPN does not say
 }
 
 // positions are the four of a squad: ESPN names only the line there
@@ -44,6 +46,7 @@ func ParseSquad(body []byte) ([]Player, error) {
 			Jersey      string `json:"jersey"`
 			Age         int    `json:"age"`
 			Citizenship string `json:"citizenship"`
+			DateOfBirth string `json:"dateOfBirth"` // "1997-05-14T07:00Z"
 			Position    struct {
 				Name string `json:"name"` // "Defender"
 			} `json:"position"`
@@ -54,9 +57,10 @@ func ParseSquad(body []byte) ([]Player, error) {
 	}
 	players := make([]Player, 0, len(raw.Athletes))
 	for _, a := range raw.Athletes {
+		born, _, _ := strings.Cut(a.DateOfBirth, "T")
 		players = append(players, Player{
 			ID: a.ID, Name: a.DisplayName, Jersey: a.Jersey,
-			Position: positions[a.Position.Name], Age: a.Age, Country: a.Citizenship,
+			Position: positions[a.Position.Name], Age: a.Age, Country: a.Citizenship, Born: born,
 		})
 	}
 	return players, nil

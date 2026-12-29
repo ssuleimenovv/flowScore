@@ -1442,7 +1442,7 @@ components:
 
     SquadPlayer:
       type: object
-      required: [id, name, number, position, age, country]
+      required: [id, name, number, position, age, country, photo]
       properties:
         id:
           type: string
@@ -1462,6 +1462,32 @@ components:
         country:
           type: string
           example: Portugal
+        photo:
+          $ref: '#/components/schemas/PlayerPhoto'
+
+    PlayerPhoto:
+      type: [object, 'null']
+      description: >-
+        From Wikimedia Commons; null for a player it has no photo of. Its
+        licences ask to credit the author and to link to the file's page
+        where the photo is shown.
+      required: [url, thumb, author, license, page]
+      properties:
+        url:
+          type: string
+          description: About 500 px wide
+        thumb:
+          type: string
+          description: About 250 px wide, for lists
+        author:
+          type: string
+          description: Empty when Commons names none
+        license:
+          type: string
+          example: CC BY-SA 4.0
+        page:
+          type: string
+          description: The file's page on Commons
 
     VideoList:
       type: object
@@ -1522,7 +1548,7 @@ components:
 
     PlayerInfo:
       type: object
-      required: [id, name, number, position, age, country, team]
+      required: [id, name, number, position, age, country, team, photo]
       properties:
         id:
           type: string
@@ -1546,6 +1572,8 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Team'
             - type: 'null'
+        photo:
+          $ref: '#/components/schemas/PlayerPhoto'
 
     PlayerMatch:
       type: object

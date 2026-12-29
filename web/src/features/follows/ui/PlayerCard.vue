@@ -5,12 +5,14 @@ import { clubLeague, playerPath, totals } from '@/features/player/player'
 import { teamAccent } from '@/features/team/clubColor'
 import type { PlayerPage } from '@/shared/api/types'
 import { teamLogo } from '@/shared/media/logos'
+import PlayerImage from '@/shared/ui/PlayerImage.vue'
 import { clubLine, lastMatch, numberOf } from '../favorites'
 import FollowCard from './FollowCard.vue'
 
-// A player the user follows (StubScreensExtended): known by the number, in
-// the club's colour, with the season's goals, assists and matches and what
-// they did in the last one. page is null when it did not come.
+// A player the user follows (StubScreensExtended): known by the photo with
+// the number, or by the number alone in the club's colour, with the season's
+// goals, assists and matches and what they did in the last one. page is null
+// when it did not come.
 const { id, page, editing } = defineProps<{
   id: string
   page: PlayerPage | null
@@ -34,7 +36,14 @@ const stats = computed(() => {
 <template>
   <FollowCard :to="playerPath(id)" :name :accent :editing @remove="$emit('remove')">
     <div class="columns">
-      <div class="number" aria-hidden="true">{{ page ? numberOf(page.player) : '' }}</div>
+      <div class="number" aria-hidden="true">
+        <PlayerImage :photo="page?.player.photo ?? null">
+          {{ page ? numberOf(page.player) : '' }}
+          <template #over>
+            <span v-if="page?.player.number" class="shirt">{{ page.player.number }}</span>
+          </template>
+        </PlayerImage>
+      </div>
       <div class="about">
         <div>
           <h3 class="name" :class="{ short: editing }">{{ name }}</h3>
@@ -76,6 +85,7 @@ const stats = computed(() => {
 }
 
 .number {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: 88px;
@@ -87,6 +97,24 @@ const stats = computed(() => {
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 0.8;
+}
+
+/* On the photo the number goes into its corner, as in a squad */
+.shirt {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  min-width: 27px;
+  height: 27px;
+  padding: 0 var(--fs-space-4);
+  border-radius: 7px;
+  background: var(--fs-tint);
+  color: var(--fs-bg);
+  font-size: 17px;
+  letter-spacing: 0;
+  line-height: 1;
 }
 
 .about {

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { PlayerMatch } from '@/shared/api/types'
-import { clubLeague, finishing, logRow, per90, seasonTiles, totals } from '../player'
+import { clubLeague, finishing, logRow, per90, photoCredit, seasonTiles, totals } from '../player'
 
 const team = (code: string) => ({ id: code, code, name: code })
 
@@ -94,5 +94,23 @@ describe('player', () => {
   it('writes a match from the side of the player', () => {
     const row = logRow(season[1]!, 'UTC')
     expect(row).toMatchObject({ opponent: 'LIV', venue: 'Г', score: '1:3', date: '21 нояб' })
+  })
+})
+
+describe('photoCredit', () => {
+  const photo = {
+    url: 'u',
+    thumb: 't',
+    author: 'Steffen Prößdorf',
+    license: 'CC BY-SA 4.0',
+    page: 'p',
+  }
+
+  it('names the author and the licence', () => {
+    expect(photoCredit(photo)).toBe('Фото: Steffen Prößdorf, CC BY-SA 4.0')
+  })
+
+  it('names Commons when it does not know the author', () => {
+    expect(photoCredit({ ...photo, author: '' })).toBe('Фото: Wikimedia Commons, CC BY-SA 4.0')
   })
 })

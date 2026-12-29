@@ -47,7 +47,7 @@ defineEmits<{ retry: [] }>()
           <RouterLink :to="playerPath(p.id)" class="row link fs-link">
             <span class="number">{{ p.number || '—' }}</span>
             <span class="who">
-              <PlayerPhoto :number="p.number" />
+              <PlayerPhoto :photo="p.photo" :number="p.number" />
               <span class="text">
                 <span class="name">{{ p.name }}</span>
                 <span class="line">{{ POSITION_WORD[p.position] }}</span>

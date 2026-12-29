@@ -1,6 +1,6 @@
 import { competitionKind } from '@/features/league/league'
 import { dayMonth, POSITION_WORD } from '@/features/team/team'
-import type { PlayerInfo, PlayerMatch, Team } from '@/shared/api/types'
+import type { PlayerInfo, PlayerMatch, PlayerPhoto, Team } from '@/shared/api/types'
 
 // The player's page reads their matches from their team's side, as the
 // team's page does. Here: who the player is, in a line.
@@ -29,6 +29,11 @@ export interface Totals {
   xgGoals: number
   xgMinutes: number
   noXG: number // the matches without
+}
+
+// Under the photo: «Фото: Steffen Prößdorf, CC BY-SA 4.0»
+export function photoCredit(p: PlayerPhoto): string {
+  return `Фото: ${[p.author || 'Wikimedia Commons', p.license].join(', ')}`
 }
 
 // The season so far, summed over the matches the player got on the pitch in

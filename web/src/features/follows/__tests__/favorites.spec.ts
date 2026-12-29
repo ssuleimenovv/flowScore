@@ -33,6 +33,7 @@ const player: PlayerInfo = {
   age: 25,
   country: 'Brazil',
   team: team('363', 'Chelsea'),
+  photo: null,
 }
 
 function played(goals: number, assists: number, minutes = 90): PlayerMatch {

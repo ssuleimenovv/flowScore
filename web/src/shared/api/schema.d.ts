@@ -863,7 +863,21 @@ export interface components {
             age: number;
             /** @example Portugal */
             country: string;
+            photo: components["schemas"]["PlayerPhoto"];
         };
+        /** @description From Wikimedia Commons; null for a player it has no photo of. Its licences ask to credit the author and to link to the file's page where the photo is shown. */
+        PlayerPhoto: {
+            /** @description About 500 px wide */
+            url: string;
+            /** @description About 250 px wide, for lists */
+            thumb: string;
+            /** @description Empty when Commons names none */
+            author: string;
+            /** @example CC BY-SA 4.0 */
+            license: string;
+            /** @description The file's page on Commons */
+            page: string;
+        } | null;
         VideoList: {
             teamId: string;
             /** @description At most 4, the newest first */
@@ -912,6 +926,7 @@ export interface components {
             country: string;
             /** @description The player's club; null for one without */
             team: components["schemas"]["Team"] | null;
+            photo: components["schemas"]["PlayerPhoto"];
         };
         PlayerMatch: {
             id: string;

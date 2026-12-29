@@ -49,6 +49,7 @@ void useSessionStore().check()
         <a href="https://github.com/statsbomb/open-data" target="_blank" rel="noopener">
           StatsBomb Open Data
         </a>
+        · Фото игроков: Wikimedia Commons
       </p>
     </main>
 

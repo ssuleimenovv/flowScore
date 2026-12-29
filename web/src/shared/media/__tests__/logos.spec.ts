@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { leagueLogo, matchTeamLogo, needsPlate, teamLogo } from '../logos'
+import { darkTeamLogo, leagueLogo, matchTeamLogo, needsPlate, teamLogo } from '../logos'
 
 describe('logos', () => {
   it("asks ESPN for a team's crest at twice the size on screen", () => {
     expect(teamLogo('368', 32)).toBe(
       'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/368.png&w=64&h=64',
     )
+  })
+
+  it('has a crest for the dark theme only where the usual one vanishes on it', () => {
+    expect(darkTeamLogo(teamLogo('367', 32))).toBe(
+      'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500-dark/367.png&w=64&h=64',
+    )
+    expect(darkTeamLogo(teamLogo('363', 32))).toBeNull()
   })
 
   it("knows each league's logo by its own number", () => {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { Side } from '@/shared/api/types'
+import { darkTeamLogo } from '@/shared/media/logos'
 
 // A team's crest, or its three letters when there is none: a demo match's
 // teams have no crest, and a crest that fails to load falls back as well.
@@ -21,6 +22,7 @@ const {
 }>()
 
 const failed = ref(false)
+const onDark = computed(() => (logo ? darkTeamLogo(logo) : null))
 watch(
   () => logo,
   () => (failed.value = false),
@@ -33,15 +35,27 @@ watch(
     :class="[side ?? 'neutral', size, { crest: logo && !failed }]"
     aria-hidden="true"
   >
-    <img
-      v-if="logo && !failed"
-      class="logo"
-      :src="logo"
-      alt=""
-      loading="lazy"
-      decoding="async"
-      @error="failed = true"
-    />
+    <template v-if="logo && !failed">
+      <img
+        class="logo"
+        :class="{ 'light-only': onDark }"
+        :src="logo"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        @error="failed = true"
+      />
+      <!-- The theme hides one of the two; a hidden lazy image is not loaded -->
+      <img
+        v-if="onDark"
+        class="logo dark-only"
+        :src="onDark"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        @error="failed = true"
+      />
+    </template>
     <template v-else>{{ code }}</template>
   </span>
 </template>
@@ -133,5 +147,15 @@ watch(
   width: 88%;
   height: 88%;
   object-fit: contain;
+}
+
+/* Dark is the theme without a mark on the root, as in tokens.css */
+.light-only,
+:root[data-theme='light'] .dark-only {
+  display: none;
+}
+
+:root[data-theme='light'] .light-only {
+  display: block;
 }
 </style>

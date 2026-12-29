@@ -197,7 +197,7 @@ async function submit() {
   background: var(--fs-bg);
   color: var(--fs-text);
   font: inherit;
-  font-size: var(--fs-text-subheadline);
+  font-size: max(16px, var(--fs-text-subheadline));
 }
 
 .password {

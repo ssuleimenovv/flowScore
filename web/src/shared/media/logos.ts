@@ -45,6 +45,17 @@ export function teamLogo(teamId: string, px: number): string {
   return image(`/i/teamlogos/soccer/500/${encodeURIComponent(teamId)}.png`, px)
 }
 
+// Crests drawn in black or navy that vanish on the dark theme, whole or in
+// part: Tottenham, Juventus, Inter and Ararat-Armenia
+const DARK_CRESTS = new Set(['367', '111', '110', '20024'])
+
+// The same crest drawn for a dark background, from the address teamLogo gave;
+// null for one that reads on both
+export function darkTeamLogo(logo: string): string | null {
+  const id = /\/teamlogos\/soccer\/500\/(\d+)\.png/.exec(logo)?.[1]
+  return id && DARK_CRESTS.has(id) ? logo.replace('/soccer/500/', '/soccer/500-dark/') : null
+}
+
 // null for a league whose logo we do not know the number of. ESPN draws each
 // logo twice: for a light background, and in lighter colors for a dark one.
 export function leagueLogo(

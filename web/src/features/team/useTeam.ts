@@ -1,6 +1,6 @@
 import { onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import { ApiError, apiGet } from '@/shared/api/http'
-import type { SquadPlayer, TeamPage } from '@/shared/api/types'
+import type { SquadPlayer, TeamPage, Video, VideoList } from '@/shared/api/types'
 import type { RequestStatus } from '@/shared/state/screenState'
 
 // The gateway reads the seasons for about a minute after it starts and
@@ -125,4 +125,33 @@ export function useSquad(id: Ref<string>, wanted: Ref<boolean>) {
   onScopeDispose(() => loading?.abort())
 
   return { items, request, error, retry: load }
+}
+
+// useVideos loads the newest videos of the club's channel. They are an extra
+// on the page: when they do not come, there are none, and no error is shown
+export function useVideos(id: Ref<string>) {
+  const videos = shallowRef<Video[]>([])
+  const loading = ref(false)
+  let asking: AbortController | null = null
+
+  async function load() {
+    asking?.abort()
+    const ctrl = new AbortController()
+    asking = ctrl
+    videos.value = []
+    loading.value = true
+    try {
+      const path = `/teams/${encodeURIComponent(id.value)}/videos`
+      videos.value = (await apiGet<VideoList>(path, ctrl.signal)).items
+    } catch {
+      // Left empty: the card is not shown
+    }
+    // Not when another team is being asked for already
+    if (asking === ctrl) loading.value = false
+  }
+
+  watch(id, load, { immediate: true })
+  onScopeDispose(() => asking?.abort())
+
+  return { videos, loading }
 }

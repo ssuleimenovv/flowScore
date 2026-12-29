@@ -106,7 +106,8 @@ export function newsRows(pre: MatchPreMatch, now: Date): NewsRow[] {
   }))
 }
 
-function ago(at: Date, now: Date): string {
+// "12 мин назад", "2 дня назад"
+export function ago(at: Date, now: Date): string {
   const minutes = Math.max(0, Math.floor((now.getTime() - at.getTime()) / 60_000))
   if (minutes < 1) return 'только что'
   if (minutes < 60) return `${minutes} мин назад`

@@ -13,7 +13,9 @@ import TeamHero from '@/features/team/ui/TeamHero.vue'
 import TeamMatchesCard from '@/features/team/ui/TeamMatchesCard.vue'
 import TeamSquadCard from '@/features/team/ui/TeamSquadCard.vue'
 import TeamTabs, { type TeamTab } from '@/features/team/ui/TeamTabs.vue'
-import { useSquad, useTeam } from '@/features/team/useTeam'
+import TeamVideosCard from '@/features/team/ui/TeamVideosCard.vue'
+import { useSquad, useTeam, useVideos } from '@/features/team/useTeam'
+import { useMediaQuery } from '@/shared/state/useMediaQuery'
 import { ApiError } from '@/shared/api/http'
 import { resolveScreenState } from '@/shared/state/screenState'
 import { useNetwork } from '@/shared/state/useNetwork'
@@ -73,6 +75,11 @@ const {
   computed(() => tab.value === 'squad'),
 )
 
+// The videos stand in the side column on the desktop, and after the Flow on a
+// phone, which has no side column
+const { videos, loading: videosLoading } = useVideos(teamId)
+const phone = useMediaQuery('(max-width: 767px)')
+
 // Mobile nav bar: "Manchester City" / "Премьер-лига · 3-е место", as on MobileTeam
 const { setTitle } = useNavTitle()
 watchEffect(() => {
@@ -98,6 +105,7 @@ onUnmounted(() => setTitle(null))
       >
         <div class="main">
           <TeamFlowCard :matches="page.matches" :team-id="page.team.id" />
+          <TeamVideosCard v-if="phone" :videos :loading="videosLoading" :now />
           <TeamMatchesCard
             kind="upcoming"
             title="Ближайшие матчи"
@@ -110,6 +118,7 @@ onUnmounted(() => setTitle(null))
           />
         </div>
         <aside class="side">
+          <TeamVideosCard v-if="!phone" :videos :loading="videosLoading" :now />
           <TeamMatchesCard
             kind="results"
             title="Результаты"

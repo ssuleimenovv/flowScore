@@ -366,6 +366,25 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
+  /teams/{teamId}/videos:
+    get:
+      tags: [teams]
+      operationId: getTeamVideos
+      summary: A club's recent YouTube videos, kept for 1 hour; YouTube must be set up
+      parameters:
+        - $ref: '#/components/parameters/TeamId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoList'
+        '502':
+          $ref: '#/components/responses/SourceFailed'
+        default:
+          $ref: '#/components/responses/Error'
+
   /players/{playerId}:
     get:
       tags: [players]
@@ -898,7 +917,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
     SourceFailed:
-      description: ESPN did not answer, and nothing was kept from it before
+      description: ESPN or YouTube did not answer, and nothing was kept from before
       content:
         application/problem+json:
           schema:
@@ -1443,6 +1462,43 @@ components:
         country:
           type: string
           example: Portugal
+
+    VideoList:
+      type: object
+      required: [teamId, items]
+      properties:
+        teamId:
+          type: string
+        items:
+          type: array
+          description: At most 4, the newest first
+          items:
+            $ref: '#/components/schemas/Video'
+
+    Video:
+      type: object
+      required: [id, title, channel, publishedAt, seconds, image]
+      properties:
+        id:
+          type: string
+          description: YouTube's, for its player
+          example: l8nevC6dhbU
+        title:
+          type: string
+          description: As the club wrote it, in its language
+        channel:
+          type: string
+          example: Man City
+        publishedAt:
+          type: string
+          format: date-time
+        seconds:
+          type: integer
+          description: How long it lasts
+          example: 642
+        image:
+          type: string
+          description: The URL of its picture, 16:9
 
     PlayerPage:
       type: object

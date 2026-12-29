@@ -276,6 +276,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{teamId}/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A club's recent YouTube videos, kept for 1 hour; YouTube must be set up */
+        get: operations["getTeamVideos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players/{playerId}": {
         parameters: {
             query?: never;
@@ -847,6 +864,31 @@ export interface components {
             /** @example Portugal */
             country: string;
         };
+        VideoList: {
+            teamId: string;
+            /** @description At most 4, the newest first */
+            items: components["schemas"]["Video"][];
+        };
+        Video: {
+            /**
+             * @description YouTube's, for its player
+             * @example l8nevC6dhbU
+             */
+            id: string;
+            /** @description As the club wrote it, in its language */
+            title: string;
+            /** @example Man City */
+            channel: string;
+            /** Format: date-time */
+            publishedAt: string;
+            /**
+             * @description How long it lasts
+             * @example 642
+             */
+            seconds: number;
+            /** @description The URL of its picture, 16:9 */
+            image: string;
+        };
         PlayerPage: {
             player: components["schemas"]["PlayerInfo"];
             /** @description The colours of the player's club, as TeamPage.colors; empty for a player without a club or a club none of the seasons has */
@@ -1340,7 +1382,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description ESPN did not answer, and nothing was kept from it before */
+        /** @description ESPN or YouTube did not answer, and nothing was kept from before */
         SourceFailed: {
             headers: {
                 [name: string]: unknown;
@@ -1791,6 +1833,34 @@ export interface operations {
             404: components["responses"]["NotFound"];
             502: components["responses"]["SourceFailed"];
             503: components["responses"]["SeasonNotReady"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getTeamVideos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description ESPN's team ID
+                 * @example 382
+                 */
+                teamId: components["parameters"]["TeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoList"];
+                };
+            };
+            502: components["responses"]["SourceFailed"];
             default: components["responses"]["Error"];
         };
     };

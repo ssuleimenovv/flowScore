@@ -27,6 +27,7 @@ import (
 	"github.com/ssuleimenovv/flowscore/services/internal/provider/statsbomb"
 	"github.com/ssuleimenovv/flowscore/services/internal/season"
 	"github.com/ssuleimenovv/flowscore/services/internal/xg"
+	"github.com/ssuleimenovv/flowscore/services/internal/youtube"
 )
 
 // The demo matches: Premier League 2015/16 games with goals for both sides
@@ -189,6 +190,7 @@ func main() {
 	api.RegisterTeams(mux, seasons, seasons.Client, leagues)
 	api.RegisterPlayers(mux, seasons, seasons.Client, leagues)
 	api.RegisterPreMatch(mux, store, seasons)
+	api.RegisterVideos(mux, clubVideos())
 	// Signing up and in need the database to keep the users in
 	if users != nil {
 		secret := os.Getenv("FLOWSCORE_JWT_SECRET")
@@ -348,4 +350,15 @@ func mailer() mail.Sender {
 	}
 	log.Print("mail: no mail service is set up, codes go to this log")
 	return mail.Log{}
+}
+
+// clubVideos is YouTube when its key is set; nil without one, and then no
+// club has videos
+func clubVideos() api.Videos {
+	key := os.Getenv("YOUTUBE_API_KEY")
+	if key == "" {
+		log.Print("YOUTUBE_API_KEY is not set: no club videos")
+		return nil
+	}
+	return youtube.Client{Key: key}
 }

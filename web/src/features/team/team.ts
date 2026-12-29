@@ -112,7 +112,7 @@ export function dayMonth(date: Date, timeZone?: string): string {
 }
 
 // «Сегодня, 21:00» or «28 сент, 19:30»
-export function kickoffLine(m: TeamMatch, now: Date, timeZone?: string): string {
+export function kickoffLine(m: Pick<TeamMatch, 'kickoffAt'>, now: Date, timeZone?: string): string {
   const at = new Date(m.kickoffAt)
   const time = new Intl.DateTimeFormat('ru', {
     hour: '2-digit',

@@ -64,6 +64,12 @@ export const router = createRouter({
       meta: { tab: 'simulator', inner: true },
     },
     {
+      path: '/simulator',
+      name: 'simulator-pick',
+      component: () => import('@/pages/SimulatorPickPage.vue'),
+      meta: { tab: 'simulator' },
+    },
+    {
       path: '/login',
       name: 'login',
       component: () => import('@/pages/AuthPage.vue'),
@@ -78,7 +84,6 @@ export const router = createRouter({
     },
 
     // Screens from the mockup that are not built yet
-    { path: '/simulator', component: stub, meta: { tab: 'simulator', stubTitle: 'Симулятор' } },
     { path: '/search', component: stub, meta: { tab: 'search', stubTitle: 'Поиск' } },
     {
       path: '/settings',

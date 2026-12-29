@@ -61,6 +61,17 @@ describe('matchDay', () => {
     expect(day.days.map((d) => d.matches.map((m) => m.id))).toEqual([['c']])
   })
 
+  it('keeps the live matches of one kick-off in the same order at every poll', () => {
+    const hull = match({ id: '2', home: { id: '306', code: 'HUL', name: 'Hull City' } })
+    const spurs = match({ id: '1', home: { id: '367', code: 'TOT', name: 'Tottenham' } })
+    for (const list of [
+      [hull, spurs],
+      [spurs, hull],
+    ]) {
+      expect(matchDay(list, null, now, tz).live.map((m) => m.id)).toEqual(['2', '1'])
+    }
+  })
+
   it("puts the real matches under their day, in the viewer's time zone", () => {
     const day = matchDay(
       [

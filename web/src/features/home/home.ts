@@ -66,9 +66,12 @@ export function matchDay(
     d.competitions.sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name))
 
   return {
-    live: real.filter(playing),
+    live: real.filter(playing).sort(byKickoff),
     days,
-    demo: { live: demo.filter(playing), upcoming: demo.filter((m) => m.status === 'scheduled') },
+    demo: {
+      live: demo.filter(playing).sort(byKickoff),
+      upcoming: demo.filter((m) => m.status === 'scheduled'),
+    },
   }
 }
 

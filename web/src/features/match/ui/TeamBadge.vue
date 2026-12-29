@@ -19,7 +19,7 @@ const {
   code: string
   side?: Side
   logo?: string | null
-  size?: 'hero' | 'club' | 'lg' | 'md' | 'list' | 'sm' | 'xs' | 'mini'
+  size?: 'hero' | 'duel' | 'club' | 'lg' | 'md' | 'list' | 'sm' | 'xs' | 'mini'
 }>()
 
 const failed = ref(false)
@@ -182,5 +182,22 @@ watch(
 
 :root[data-theme='light'] .light-only {
   display: block;
+}
+
+/* The picker's match: 56px on the phone, 96px on the desktop */
+.duel {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  font-size: 18px;
+}
+
+@media (min-width: 768px) {
+  .duel {
+    width: 96px;
+    height: 96px;
+    border-radius: 27px;
+    font-size: 30px;
+  }
 }
 </style>

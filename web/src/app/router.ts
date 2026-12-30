@@ -2,8 +2,6 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { detour } from '@/features/auth/auth'
 import { useSessionStore } from '@/stores/session'
 
-const stub = () => import('@/pages/StubPage.vue')
-
 // Development-only pages; they are not part of the production build.
 const devRoutes: RouteRecordRaw[] = [
   {
@@ -89,7 +87,6 @@ export const router = createRouter({
       meta: { bare: true },
     },
 
-    // Screens from the mockup that are not built yet
     {
       path: '/settings',
       name: 'settings',
@@ -102,7 +99,12 @@ export const router = createRouter({
       component: () => import('@/pages/FavoritesPage.vue'),
       meta: { tab: 'favorites', inner: true, signedIn: true },
     },
-    { path: '/notifications', component: stub, meta: { inner: true, stubTitle: 'Уведомления' } },
+    {
+      path: '/notifications',
+      name: 'notifications',
+      component: () => import('@/pages/NotificationsPage.vue'),
+      meta: { tab: 'home', inner: true },
+    },
     ...(import.meta.env.DEV ? devRoutes : []),
     {
       path: '/:pathMatch(.*)*',

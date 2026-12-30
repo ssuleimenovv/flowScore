@@ -28,6 +28,7 @@ export type IconName =
   | 'logout'
   | 'plus'
   | 'clock'
+  | 'play'
 
 interface Shape {
   paths: string[]
@@ -65,6 +66,7 @@ const icons: Record<IconName, Shape> = {
   check: { paths: ['M5 12.5l4.5 4.5L19 7.5'] },
   plus: { paths: ['M12 5v14M5 12h14'] },
   clock: { paths: ['M12 7v5l3 2'], circles: [[12, 12, 9]] },
+  play: { paths: ['M9 7v10l8-5z'] },
   close: { paths: ['M6 6l12 12M18 6L6 18'] },
   retry: { paths: ['M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4'] },
   sparkle: { paths: ['M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z'] },

@@ -13,6 +13,8 @@ import (
 type PlayerMatch struct {
 	ID       string
 	Name     string
+	Number   string // the shirt number
+	Role     string // the player's position name
 	Side     event.Side
 	Starter  bool
 	Minutes  int
@@ -48,8 +50,7 @@ func Players(events []event.Event, l *event.Lineups, model *xg.Model) []PlayerMa
 			index[p.ID] = len(players)
 			byName[string(side.side)+" "+p.Name] = len(players)
 			players = append(players, PlayerMatch{
-				ID: p.ID, Name: p.Name, Side: side.side, Starter: p.Starter,
-				Minutes: minutes(p, end),
+				ID: p.ID, Name: p.Name, Number: p.Number, Role: p.Role, Side: side.side, Starter: p.Starter, Minutes: minutes(p, end),
 			})
 		}
 	}

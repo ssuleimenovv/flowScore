@@ -24,6 +24,7 @@ type Player struct {
 	Name    string
 	Number  string // the shirt number, "" if unknown
 	Starter bool
+	Role    string    // a starter's gk, df, mf, fw
 	Pos     *Position // where a starter stands, attacking left to right; nil on the bench
 	On, Off *Moment   // when the player came on or went off; nil if not
 }

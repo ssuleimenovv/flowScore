@@ -14,6 +14,7 @@ tags:
   - name: leagues
   - name: teams
   - name: players
+  - name: search
   - name: auth
 
 paths:
@@ -403,6 +404,37 @@ paths:
           $ref: '#/components/responses/NotFound'
         '502':
           $ref: '#/components/responses/SourceFailed'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /search:
+    get:
+      tags: [search]
+      operationId: search
+      summary: Teams, leagues, players and matches of the season by name
+      description: >-
+        The beginning of a word is enough, and so is a name typed in Russian
+        the way it sounds. The best fit comes first.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 60
+          example: chel
+      responses:
+        '200':
+          description: OK; the lists are empty when nothing was found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResults'
+        '422':
+          $ref: '#/components/responses/NotAName'
+        '503':
+          $ref: '#/components/responses/SeasonNotReady'
         default:
           $ref: '#/components/responses/Error'
 
@@ -877,6 +909,13 @@ components:
 
     NotAnId:
       description: Not an ESPN ID, which is a number
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    NotAName:
+      description: Empty, or longer than any name
       content:
         application/problem+json:
           schema:
@@ -1488,6 +1527,113 @@ components:
         page:
           type: string
           description: The file's page on Commons
+
+    SearchResults:
+      type: object
+      required: [teams, leagues, players, squad, matches]
+      properties:
+        teams:
+          type: array
+          description: At most 8
+          items:
+            $ref: '#/components/schemas/SearchTeam'
+        leagues:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchLeague'
+        players:
+          type: array
+          description: By their own name, at most 20, whoever scored and assisted most first
+          items:
+            $ref: '#/components/schemas/SearchPlayer'
+        squad:
+          type: array
+          description: The first team's players, at most 20, in the same order
+          items:
+            $ref: '#/components/schemas/SearchPlayer'
+        matches:
+          type: array
+          description: At most 10 to come, the soonest first, then at most 10 over, the newest first
+          items:
+            $ref: '#/components/schemas/SearchMatch'
+
+    SearchTeam:
+      type: object
+      required: [team, colors, league]
+      properties:
+        team:
+          $ref: '#/components/schemas/Team'
+        colors:
+          type: array
+          description: The club's, the main one first; empty when ESPN gives none
+          items:
+            type: string
+            example: 034694
+        league:
+          description: null for a club met in the cups alone
+          oneOf:
+            - $ref: '#/components/schemas/TeamLeague'
+            - type: 'null'
+
+    SearchLeague:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          example: esp.1
+        name:
+          type: string
+          example: Ла Лига
+
+    SearchPlayer:
+      type: object
+      required: [id, name, number, position, club, photo]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          example: Cole Palmer
+        number:
+          type: string
+          description: Empty when ESPN gives none
+          example: '10'
+        position:
+          type: string
+          enum: [goalkeeper, defender, midfielder, forward, '']
+          description: Where the player starts most often; empty for one who only comes on
+        club:
+          $ref: '#/components/schemas/SearchTeam'
+        photo:
+          $ref: '#/components/schemas/PlayerPhoto'
+
+    SearchMatch:
+      type: object
+      required: [id, leagueId, league, kickoffAt, state, home, away, score]
+      properties:
+        id:
+          type: string
+        leagueId:
+          type: string
+        league:
+          type: string
+          example: Премьер-лига
+        kickoffAt:
+          type: string
+          format: date-time
+        state:
+          type: string
+          enum: [pre, in, post]
+        home:
+          $ref: '#/components/schemas/Team'
+        away:
+          $ref: '#/components/schemas/Team'
+        score:
+          description: null before kick-off
+          oneOf:
+            - $ref: '#/components/schemas/Score'
+            - type: 'null'
 
     VideoList:
       type: object

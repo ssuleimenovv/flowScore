@@ -189,6 +189,7 @@ func main() {
 	api.RegisterLeagues(mux, seasons, leagues)
 	api.RegisterTeams(mux, seasons, seasons.Client, leagues)
 	api.RegisterPlayers(mux, seasons, seasons.Client, leagues)
+	api.RegisterSearch(mux, seasons, leagues)
 	api.RegisterPreMatch(mux, store, seasons)
 	api.RegisterVideos(mux, clubVideos())
 	// Signing up and in need the database to keep the users in

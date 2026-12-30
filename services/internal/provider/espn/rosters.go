@@ -31,6 +31,20 @@ var spots = map[string]event.Spot{
 // A position ESPN has not shown us yet goes in the middle of the pitch
 var unknownSpot = event.Spot{Line: 2.5}
 
+// roleOf is the line of a squad a place on the pitch belongs to: a winger is
+// a forward, a wing-back a defender
+func roleOf(s event.Spot) string {
+	switch {
+	case s.Line == 0:
+		return "goalkeeper"
+	case s.Line < 2:
+		return "defender"
+	case s.Line < 3.5:
+		return "midfielder"
+	}
+	return "forward"
+}
+
 // ParseRosters reads both teams' players from a summary: nil before ESPN
 // has them, about an hour before kick-off. During the match it is updated
 // with the substitutions.
@@ -91,6 +105,7 @@ func ParseRosters(body []byte) (*event.Lineups, error) {
 				if !ok {
 					spot = unknownSpot
 				}
+				p.Role = roleOf(spot)
 				starters = append(starters, p)
 				starting = append(starting, spot)
 			} else {

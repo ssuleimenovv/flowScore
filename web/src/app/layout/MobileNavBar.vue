@@ -5,10 +5,11 @@ import AppLogo from '@/shared/ui/AppLogo.vue'
 import ThemeToggle from './ThemeToggle.vue'
 import { useNavAction, useNavTitle } from './navigation'
 
-// "root" is a tab screen (logo, bell, theme); "inner" is a pushed screen
+// "root" is a tab screen (logo, bell, theme, or its name and the theme, as
+// "Поиск"); "inner" is a pushed screen
 // (Назад, title, then the page's own button or the theme), as on MobileMatch.
 // onArt: the bar lies clear on a competition's artwork, its text white
-defineProps<{ inner: boolean; onArt?: boolean }>()
+defineProps<{ inner: boolean; name?: string; onArt?: boolean }>()
 
 const router = useRouter()
 const { title } = useNavTitle()
@@ -22,8 +23,13 @@ function back() {
 </script>
 
 <template>
-  <header class="bar" :class="{ inner, 'on-art': onArt }">
-    <div v-if="!inner" class="row root">
+  <header class="bar" :class="{ inner: inner || name, 'on-art': onArt }">
+    <div v-if="!inner && name" class="row pushed">
+      <span class="title title-main">{{ name }}</span>
+      <div class="end"><ThemeToggle variant="plain" /></div>
+    </div>
+
+    <div v-else-if="!inner" class="row root">
       <RouterLink to="/" class="brand fs-link" aria-label="FlowScore, на главную">
         <AppLogo variant="filled" :size="26" />
         <span class="name">FlowScore</span>
@@ -153,6 +159,7 @@ function back() {
 }
 
 .title {
+  grid-column: 2;
   display: flex;
   flex-direction: column;
   align-items: center;

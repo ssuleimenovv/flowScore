@@ -1,18 +1,25 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { initials } from '@/features/auth/auth'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import AppLogo from '@/shared/ui/AppLogo.vue'
+import { useSlashKey } from '@/shared/ui/useSlashKey'
 import { useSessionStore } from '@/stores/session'
 import ThemeToggle from './ThemeToggle.vue'
 import { sections, type TabId } from './navigation'
 
 // onArt: the header lies clear on a competition's artwork, its text white
-defineProps<{ active: TabId | undefined; onArt?: boolean }>()
+const { active } = defineProps<{ active: TabId | undefined; onArt?: boolean }>()
 
 // Signed in, the avatar has the user's initials, as on the boards; a guest
 // sees the figure, and Профиль takes them to Вход first
 const session = useSessionStore()
+
+// On the search page the key goes to its own field
+const router = useRouter()
+useSlashKey(() => {
+  if (active !== 'search') void router.push('/search')
+})
 </script>
 
 <template>
@@ -37,7 +44,7 @@ const session = useSessionStore()
     </div>
 
     <div class="end">
-      <RouterLink to="/search" class="search fs-link">
+      <RouterLink to="/search" class="search fs-link" aria-label="Поиск" aria-keyshortcuts="/">
         <AppIcon name="search" :size="18" />
         <span class="search-text">Команда, лига, игрок</span>
         <kbd class="search-key">/</kbd>

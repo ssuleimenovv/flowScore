@@ -2,7 +2,7 @@
 // The team page (Team and MobileTeam boards): its card, then "Обзор",
 // "Состав" and "Расписание". The open tab lives in the URL (?tab=squad),
 // so "Назад" and a shared link come back to it.
-import { computed, onScopeDispose, onUnmounted, ref, watchEffect } from 'vue'
+import { computed, onScopeDispose, onBeforeUnmount, ref, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useNavTitle } from '@/app/layout/navigation'
 import { leagueLine, results, upcoming } from '@/features/team/team'
@@ -86,7 +86,7 @@ watchEffect(() => {
   const p = page.value
   setTitle(p ? { title: p.team.name, subtitle: leagueLine(p.league, false) } : null)
 })
-onUnmounted(() => setTitle(null))
+onBeforeUnmount(() => setTitle(null))
 </script>
 
 <template>

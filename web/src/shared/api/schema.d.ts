@@ -310,6 +310,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Teams, leagues, players and matches of the season by name
+         * @description The beginning of a word is enough, and so is a name typed in Russian the way it sounds. The best fit comes first.
+         */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ws/matches/{matchId}/stream": {
         parameters: {
             query?: never;
@@ -878,6 +898,61 @@ export interface components {
             /** @description The file's page on Commons */
             page: string;
         } | null;
+        SearchResults: {
+            /** @description At most 8 */
+            teams: components["schemas"]["SearchTeam"][];
+            leagues: components["schemas"]["SearchLeague"][];
+            /** @description By their own name, at most 20, whoever scored and assisted most first */
+            players: components["schemas"]["SearchPlayer"][];
+            /** @description The first team's players, at most 20, in the same order */
+            squad: components["schemas"]["SearchPlayer"][];
+            /** @description At most 10 to come, the soonest first, then at most 10 over, the newest first */
+            matches: components["schemas"]["SearchMatch"][];
+        };
+        SearchTeam: {
+            team: components["schemas"]["Team"];
+            /** @description The club's, the main one first; empty when ESPN gives none */
+            colors: string[];
+            /** @description null for a club met in the cups alone */
+            league: components["schemas"]["TeamLeague"] | null;
+        };
+        SearchLeague: {
+            /** @example esp.1 */
+            id: string;
+            /** @example Ла Лига */
+            name: string;
+        };
+        SearchPlayer: {
+            id: string;
+            /** @example Cole Palmer */
+            name: string;
+            /**
+             * @description Empty when ESPN gives none
+             * @example 10
+             */
+            number: string;
+            /**
+             * @description Where the player starts most often; empty for one who only comes on
+             * @enum {string}
+             */
+            position: "goalkeeper" | "defender" | "midfielder" | "forward" | "";
+            club: components["schemas"]["SearchTeam"];
+            photo: components["schemas"]["PlayerPhoto"];
+        };
+        SearchMatch: {
+            id: string;
+            leagueId: string;
+            /** @example Премьер-лига */
+            league: string;
+            /** Format: date-time */
+            kickoffAt: string;
+            /** @enum {string} */
+            state: "pre" | "in" | "post";
+            home: components["schemas"]["Team"];
+            away: components["schemas"]["Team"];
+            /** @description null before kick-off */
+            score: components["schemas"]["Score"] | null;
+        };
         VideoList: {
             teamId: string;
             /** @description At most 4, the newest first */
@@ -1350,6 +1425,15 @@ export interface components {
         };
         /** @description Not an ESPN ID, which is a number */
         NotAnId: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Empty, or longer than any name */
+        NotAName: {
             headers: {
                 [name: string]: unknown;
             };
@@ -1905,6 +1989,32 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             502: components["responses"]["SourceFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                /** @example chel */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK; the lists are empty when nothing was found */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            422: components["responses"]["NotAName"];
+            503: components["responses"]["SeasonNotReady"];
             default: components["responses"]["Error"];
         };
     };

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The Simulator screen (Simulator and MobileSimulator boards): "what if" for a
 // live match, from the moment it is at.
-import { computed, onUnmounted, ref, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, ref, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { useNavTitle } from '@/app/layout/navigation'
 import { formatMinute } from '@/features/match/format'
@@ -85,7 +85,7 @@ const noModel = computed(
 // Mobile nav bar: "Симулятор" / "Сити 1:1 Арсенал · 72′", as on MobileSimulator
 const { setTitle } = useNavTitle()
 watchEffect(() => setTitle(state.value ? { title: 'Симулятор', subtitle: line.value } : null))
-onUnmounted(() => setTitle(null))
+onBeforeUnmount(() => setTitle(null))
 </script>
 
 <template>

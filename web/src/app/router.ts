@@ -70,6 +70,12 @@ export const router = createRouter({
       meta: { tab: 'simulator' },
     },
     {
+      path: '/search',
+      name: 'search',
+      component: () => import('@/pages/SearchPage.vue'),
+      meta: { tab: 'search', title: 'Поиск' },
+    },
+    {
       path: '/login',
       name: 'login',
       component: () => import('@/pages/AuthPage.vue'),
@@ -84,7 +90,6 @@ export const router = createRouter({
     },
 
     // Screens from the mockup that are not built yet
-    { path: '/search', component: stub, meta: { tab: 'search', stubTitle: 'Поиск' } },
     {
       path: '/settings',
       name: 'settings',

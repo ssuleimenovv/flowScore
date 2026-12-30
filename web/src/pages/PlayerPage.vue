@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The player page (Player and PlayerSeason boards): their card, then their
 // season in our matches. Load and the impact on Flow come with D6.
-import { computed, onUnmounted, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { useNavTitle } from '@/app/layout/navigation'
 import { tintStyle } from '@/features/league/accents'
@@ -59,7 +59,7 @@ watchEffect(() => {
   const p = page.value?.player
   setTitle(p ? { title: p.name, subtitle: navLine(p) } : null)
 })
-onUnmounted(() => setTitle(null))
+onBeforeUnmount(() => setTitle(null))
 </script>
 
 <template>

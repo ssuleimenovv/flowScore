@@ -35,7 +35,7 @@ void useSessionStore().check()
       <DesktopHeader :active :on-art />
     </div>
     <div class="mobile-only">
-      <MobileNavBar :inner :on-art />
+      <MobileNavBar :inner :name="route.meta.title" :on-art />
     </div>
 
     <main class="content">

@@ -2,7 +2,7 @@
 // "Избранное" (StubScreensExtended): the clubs and the players the user
 // follows, each a card with its numbers and the way to its page. «Изменить»
 // turns on the edit mode, where what is removed can be put back.
-import { computed, onScopeDispose, onUnmounted, ref, watch, watchEffect } from 'vue'
+import { computed, onScopeDispose, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useNavAction, useNavTitle } from '@/app/layout/navigation'
 import { orderTeams, seasonNote } from '@/features/follows/favorites'
@@ -85,7 +85,7 @@ const { setTitle } = useNavTitle()
 const { setAction } = useNavAction()
 setTitle({ title: 'Избранное' })
 watchEffect(() => setAction(hasCards.value ? { label: editLabel.value, run: edit } : null))
-onUnmounted(() => {
+onBeforeUnmount(() => {
   setTitle(null)
   setAction(null)
 })
@@ -150,7 +150,7 @@ onUnmounted(() => {
         </TransitionGroup>
       </section>
 
-      <RouterLink v-if="!editing" to="/leagues" class="add fs-press">
+      <RouterLink v-if="!editing" to="/search" class="add fs-press">
         <AppIcon name="plus" :size="20" />
         Добавить команду или игрока
       </RouterLink>
@@ -163,7 +163,7 @@ onUnmounted(() => {
           title="Кого ты смотришь?"
           text="Добавь команду или игрока звёздочкой. Их матчи и цифры соберутся здесь."
         >
-          <AppButton to="/leagues">Найти команду</AppButton>
+          <AppButton to="/search">Найти команду</AppButton>
         </StateMessage>
       </AppCard>
       <LeagueLeaders @follow="toggle('team', $event)" />

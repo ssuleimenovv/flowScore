@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The Match screen (Match and MobileMatch boards).
-import { computed, onUnmounted, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useNavTitle } from '@/app/layout/navigation'
 import ChronicleCard from '@/features/match/ui/ChronicleCard.vue'
@@ -103,7 +103,7 @@ watchEffect(() => {
       : null,
   )
 })
-onUnmounted(() => setTitle(null))
+onBeforeUnmount(() => setTitle(null))
 </script>
 
 <template>

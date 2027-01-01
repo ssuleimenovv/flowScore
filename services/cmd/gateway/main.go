@@ -85,6 +85,7 @@ func main() {
 	var codes *db.Codes
 	var sessions *db.Sessions
 	var follows *db.Follows
+	var browsers *db.Push
 	if url := os.Getenv("DATABASE_URL"); url != "" {
 		pool, err := db.Open(ctx, url)
 		if err != nil {
@@ -96,6 +97,7 @@ func main() {
 		codes = &db.Codes{Pool: pool}
 		sessions = &db.Sessions{Pool: pool}
 		follows = &db.Follows{Pool: pool}
+		browsers = &db.Push{Pool: pool}
 		log.Print("database: connected, schema up to date")
 	}
 
@@ -209,6 +211,7 @@ func main() {
 		}.Register(mux)
 		api.RegisterFollows(mux, tokens, follows)
 		api.RegisterFollowedMatches(mux, tokens, archive)
+		api.RegisterPush(mux, tokens, browsers)
 	}
 
 	srv := &http.Server{

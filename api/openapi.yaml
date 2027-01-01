@@ -818,6 +818,45 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /me/push:
+    put:
+      tags: [auth]
+      operationId: turnPushOn
+      summary: Send push notifications to this browser
+      description: Sent again to change the settings; one browser is kept once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushSubscription'
+      responses:
+        '204':
+          description: On
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: Not a subscription of a known push service, or the threshold is out of range
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      tags: [auth]
+      operationId: turnPushOff
+      summary: Stop sending to a browser; one never on is fine
+      parameters:
+        - name: endpoint
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Off
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /me/follows/teams/{teamId}:
     parameters:
       - $ref: '#/components/parameters/TeamId'
@@ -1095,6 +1134,38 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MatchSummary'
+
+    PushSubscription:
+      type: object
+      required: [endpoint, keys, settings]
+      properties:
+        endpoint:
+          type: string
+          example: https://fcm.googleapis.com/fcm/send/abc
+        keys:
+          type: object
+          required: [p256dh, auth]
+          properties:
+            p256dh:
+              type: string
+            auth:
+              type: string
+        settings:
+          type: object
+          required: [jumps, goals, matches, threshold]
+          properties:
+            jumps:
+              type: boolean
+            goals:
+              type: boolean
+              description: Red cards too
+            matches:
+              type: boolean
+              description: The start and the end of a match
+            threshold:
+              type: integer
+              minimum: 5
+              maximum: 30
 
     FollowedMatchList:
       type: object

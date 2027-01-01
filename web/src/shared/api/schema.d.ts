@@ -560,6 +560,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The finished matches of the teams the user follows
+         * @description The last two weeks, the latest first, for the notifications. A match under way is in GET /matches; one just over may be in both.
+         */
+        get: operations["getFollowedMatches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/follows/teams/{teamId}": {
         parameters: {
             query?: never;
@@ -665,6 +685,13 @@ export interface components {
         };
         MatchList: {
             items: components["schemas"]["MatchSummary"][];
+        };
+        FollowedMatchList: {
+            items: components["schemas"]["FollowedMatch"][];
+        };
+        FollowedMatch: components["schemas"]["MatchSummary"] & {
+            /** @description Oldest first */
+            events: components["schemas"]["MatchEvent"][];
         };
         /**
          * @description One card of the home screen: the match plus what the card draws. The
@@ -2458,6 +2485,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Follows"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getFollowedMatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The matches with their events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowedMatchList"];
                 };
             };
             401: components["responses"]["Unauthorized"];

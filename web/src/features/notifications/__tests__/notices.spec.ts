@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { MatchEvent, MatchSummary, PlayerPage, TeamPage } from '@/shared/api/types'
+import type {
+  MatchEvent,
+  MatchSummary,
+  PlayerPage,
+  TeamPage,
+  FollowedMatch,
+} from '@/shared/api/types'
 import { byDay, DEFAULTS, filtered, jumpsOf, noticesOf, timeOf, timeText } from '../notices'
 import { settingsFrom } from '../useKept'
 
@@ -66,11 +72,22 @@ const haaland = {
   ],
 } as unknown as PlayerPage
 
-const all = (over = {}, teams = ['382']) =>
+// As the archive gives it: over, with its events
+const before = {
+  ...live,
+  id: 'm0',
+  status: 'finished',
+  kickoffAt: '2026-12-27T15:00:00Z',
+  clock: { elapsedSeconds: 94 * 60, period: 'second_half', observedAt: '2026-12-27T16:51:00Z' },
+  events: [goal],
+} as unknown as FollowedMatch
+
+const all = (over = {}, teams = ['382'], history: FollowedMatch[] = []) =>
   noticesOf(
     {
       teams,
       matches: [live],
+      history,
       events: new Map([['m1', [goal]]]),
       teamPages: (id) => (id === '382' ? cityPage : undefined),
       players: [haaland],
@@ -129,6 +146,18 @@ describe('noticesOf', () => {
   it('tells a match of two followed clubs once', () => {
     const ends = all({}, ['382', '368']).filter((n) => n.kind === 'end' || n.kind === 'start')
     expect(ends).toHaveLength(2)
+  })
+
+  it('tells the goals and the jumps of a finished match, and its result once', () => {
+    const old = all({ players: false }, ['382'], [before]).filter((n) => n.id.startsWith('m0'))
+    expect(old.map((n) => n.kind)).toEqual(['end', 'goal', 'jump', 'start'])
+    expect(old[0]!.exact).toBe(true)
+    expect(old[1]!.at).toBe(Date.parse('2026-12-27T15:34:00Z'))
+  })
+
+  it('takes a match just over from the list, not from the past as well', () => {
+    const twice = { ...before, id: 'm1' }
+    expect(all({}, ['382'], [twice])).toHaveLength(all().length)
   })
 
   it('has nothing of the matches of others', () => {

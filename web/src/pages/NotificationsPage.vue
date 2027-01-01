@@ -2,6 +2,8 @@
 // "Уведомления" (StubScreensExtended): what happened to the clubs and the
 // players the user follows, day by day, and beside it what to show. Leaving
 // the page marks everything on it as read.
+import { storeToRefs } from 'pinia'
+import { useHistory } from '@/features/notifications/useHistory'
 import { computed, onBeforeUnmount, onScopeDispose, ref, watch } from 'vue'
 import { useNavTitle } from '@/app/layout/navigation'
 import CardSkeleton from '@/features/follows/ui/CardSkeleton.vue'
@@ -46,12 +48,17 @@ const now = ref(Date.now())
 const timer = setInterval(() => (now.value = Date.now()), 30_000)
 onScopeDispose(() => clearInterval(timer))
 
-const { settings, seen, readAll } = useKept()
+const history = useHistory()
+void history.load()
+
+const kept = useKept()
+const { settings, seen } = storeToRefs(kept)
 const notices = computed(() =>
   noticesOf(
     {
       teams: follows.teams,
       matches: matches.value,
+      history: history.matches,
       events,
       teamPages: (id) => teamPages.get(id),
       players: follows.players.map((id) => playerPages.get(id)),
@@ -92,7 +99,7 @@ const { setTitle } = useNavTitle()
 setTitle({ title: 'Уведомления' })
 onBeforeUnmount(() => {
   setTitle(null)
-  if (session.signedIn && notices.value.length > 0) readAll()
+  if (session.signedIn && notices.value.length > 0) kept.readAll()
 })
 </script>
 
@@ -105,7 +112,7 @@ onBeforeUnmount(() => {
         v-if="session.signedIn && unread"
         variant="secondary"
         icon="check"
-        @click="readAll"
+        @click="kept.readAll"
       >
         Прочитать все
       </AppButton>

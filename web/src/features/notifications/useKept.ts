@@ -1,3 +1,4 @@
+import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { DEFAULTS, THRESHOLD, type Settings } from './notices'
 
@@ -37,7 +38,7 @@ export function settingsFrom(kept: unknown): Settings {
 }
 
 // What to show and up to when it was read, both kept on this device
-export function useKept() {
+export const useKept = defineStore('notify', () => {
   const settings = ref(settingsFrom(read(SETTINGS)))
   watch(settings, (s) => write(SETTINGS, s), { deep: true })
 
@@ -50,4 +51,4 @@ export function useKept() {
   }
 
   return { settings, seen, readAll }
-}
+})

@@ -9,7 +9,7 @@ const EVERY = 5000
 
 // useMatchList polls GET /matches while the page is open and visible. A failed
 // poll keeps the last list on screen: the next one usually works.
-export function useMatchList() {
+export function useMatchList(every = EVERY) {
   const items = shallowRef<MatchSummary[]>([])
   const request = ref<RequestStatus>('idle')
   const error = shallowRef<unknown>(null)
@@ -32,7 +32,7 @@ export function useMatchList() {
       if (items.value.length === 0) request.value = 'error'
     }
     // A hidden tab does not poll; it loads again when it is shown
-    if (document.visibilityState === 'visible') timer = setTimeout(load, EVERY)
+    if (document.visibilityState === 'visible') timer = setTimeout(load, every)
   }
 
   const onVisible = () => {

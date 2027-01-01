@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BellLink from '@/features/notifications/ui/BellLink.vue'
 import { RouterLink, useRouter } from 'vue-router'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import AppLogo from '@/shared/ui/AppLogo.vue'
@@ -35,9 +36,7 @@ function back() {
         <span class="name">FlowScore</span>
       </RouterLink>
       <div class="actions">
-        <RouterLink to="/notifications" class="icon-button fs-link" aria-label="Уведомления">
-          <AppIcon name="bell" :size="22" />
-        </RouterLink>
+        <BellLink class="icon-button" :size="22" />
         <ThemeToggle variant="plain" />
       </div>
     </div>

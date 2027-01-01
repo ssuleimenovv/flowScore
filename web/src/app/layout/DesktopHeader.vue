@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BellLink from '@/features/notifications/ui/BellLink.vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { initials } from '@/features/auth/auth'
 import AppIcon from '@/shared/ui/AppIcon.vue'
@@ -49,9 +50,7 @@ useSlashKey(() => {
         <span class="search-text">Команда, лига, игрок</span>
         <kbd class="search-key">/</kbd>
       </RouterLink>
-      <RouterLink to="/notifications" class="square fs-link" aria-label="Уведомления">
-        <AppIcon name="bell" :size="20" />
-      </RouterLink>
+      <BellLink class="square" :size="20" />
       <ThemeToggle variant="boxed" />
       <RouterLink
         v-if="session.user"

@@ -3,6 +3,7 @@ import { playerPath } from '@/features/player/player'
 import { teamAccent } from '@/features/team/clubColor'
 import { teamPath } from '@/features/team/team'
 import type {
+  FollowedMatch,
   MatchEvent,
   MatchSummary,
   PlayerPage,
@@ -109,6 +110,7 @@ function minuteText(e: MatchEvent): string {
 export interface Sources {
   teams: string[]
   matches: MatchSummary[]
+  history: FollowedMatch[] // the finished ones, with their events
   events: ReadonlyMap<string, MatchEvent[]>
   teamPages: (id: string) => TeamPage | null | undefined
   players: (PlayerPage | null | undefined)[]
@@ -128,7 +130,11 @@ export function ownMatches(matches: MatchSummary[], teams: string[]): MatchSumma
 
 export function noticesOf(src: Sources, settings: Settings, now: number): Notice[] {
   const out: Notice[] = []
-  const held = ownMatches(src.matches, src.teams)
+  // A match just over is in both lists: the one under way wins
+  const here = new Set(src.matches.map((m) => m.id))
+  const before = src.history.filter((m) => !here.has(m.id))
+  const eventsBefore = new Map(before.map((m) => [m.id, m.events]))
+  const held = ownMatches([...src.matches, ...before], src.teams)
 
   for (const m of held) {
     const mine: Side = src.teams.includes(m.home.id) ? 'home' : 'away'
@@ -180,7 +186,7 @@ export function noticesOf(src: Sources, settings: Settings, now: number): Notice
     }
 
     if (settings.goals) {
-      for (const e of src.events.get(m.id) ?? []) {
+      for (const e of src.events.get(m.id) ?? eventsBefore.get(m.id) ?? []) {
         if (!e.side || (e.type !== 'goal' && e.type !== 'red_card')) continue
         const team = m[e.side]
         const goal = e.type === 'goal'

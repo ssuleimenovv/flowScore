@@ -800,6 +800,24 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /me/matches:
+    get:
+      tags: [auth]
+      operationId: getFollowedMatches
+      summary: The finished matches of the teams the user follows
+      description: >-
+        The last two weeks, the latest first, for the notifications. A match
+        under way is in GET /matches; one just over may be in both.
+      responses:
+        '200':
+          description: The matches with their events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowedMatchList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /me/follows/teams/{teamId}:
     parameters:
       - $ref: '#/components/parameters/TeamId'
@@ -1077,6 +1095,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MatchSummary'
+
+    FollowedMatchList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FollowedMatch'
+
+    FollowedMatch:
+      allOf:
+        - $ref: '#/components/schemas/MatchSummary'
+        - type: object
+          required: [events]
+          properties:
+            events:
+              type: array
+              description: Oldest first
+              items:
+                $ref: '#/components/schemas/MatchEvent'
 
     MatchSummary:
       description: |

@@ -208,6 +208,7 @@ func main() {
 			Sessions: sessions,
 		}.Register(mux)
 		api.RegisterFollows(mux, tokens, follows)
+		api.RegisterFollowedMatches(mux, tokens, archive)
 	}
 
 	srv := &http.Server{

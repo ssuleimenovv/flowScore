@@ -54,3 +54,21 @@ func (m *Matches) Get(matchID string) (live.Snapshot, bool) {
 	}
 	return s, true
 }
+
+// Followed is the finished matches of the teams the user follows that kicked
+// off after since, the latest first. A match of two followed teams is there
+// once.
+func (m *Matches) Followed(ctx context.Context, userID string, since time.Time) ([]live.Snapshot, error) {
+	rows, _ := m.Pool.Query(ctx, `
+		SELECT snapshot FROM matches
+		WHERE source = 'espn' AND kickoff_at > $2 AND EXISTS (
+			SELECT FROM follows
+			WHERE user_id = $1 AND kind = 'team'
+			AND target_id IN (snapshot->'Match'->'Home'->>'ID', snapshot->'Match'->'Away'->>'ID'))
+		ORDER BY kickoff_at DESC LIMIT 50`, userID, since)
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (live.Snapshot, error) {
+		var s live.Snapshot
+		err := row.Scan(&s) // pgx decodes a jsonb into a struct by itself
+		return s, err
+	})
+}

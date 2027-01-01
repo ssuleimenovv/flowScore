@@ -112,6 +112,18 @@ type matchSummary struct {
 	Explanation *live.Explanation `json:"explanation"`
 }
 
+func toSummary(s live.Snapshot) matchSummary {
+	return matchSummary{
+		match:       toMatch(s),
+		Flow:        s.Flow,
+		Delta10:     s.Delta10,
+		Factors:     orEmpty(s.Factors),
+		Points:      orEmpty(s.Points),
+		Prediction:  s.Prediction,
+		Explanation: s.Explanation,
+	}
+}
+
 type matchList struct {
 	Items []matchSummary `json:"items"`
 }
@@ -122,15 +134,7 @@ func listHandler(store *live.Store) http.HandlerFunc {
 		snaps := store.List()
 		items := make([]matchSummary, 0, len(snaps))
 		for _, s := range snaps {
-			items = append(items, matchSummary{
-				match:       toMatch(s),
-				Flow:        s.Flow,
-				Delta10:     s.Delta10,
-				Factors:     orEmpty(s.Factors),
-				Points:      orEmpty(s.Points),
-				Prediction:  s.Prediction,
-				Explanation: s.Explanation,
-			})
+			items = append(items, toSummary(s))
 		}
 		writeJSON(w, http.StatusOK, matchList{Items: items})
 	}

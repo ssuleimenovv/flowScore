@@ -818,6 +818,26 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /push/key:
+    get:
+      tags: [auth]
+      operationId: getPushKey
+      summary: The key a browser subscribes to push notifications with
+      security: []
+      responses:
+        '200':
+          description: The server's public VAPID key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushKey'
+        '404':
+          description: The server sends no push notifications
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /me/push:
     put:
       tags: [auth]
@@ -1134,6 +1154,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MatchSummary'
+
+    PushKey:
+      type: object
+      required: [key]
+      properties:
+        key:
+          type: string
 
     PushSubscription:
       type: object

@@ -19,8 +19,16 @@ type PushStore interface {
 }
 
 // RegisterPush adds the routes that turn push notifications on and off for
-// the browser asking.
-func RegisterPush(mux *http.ServeMux, tokens auth.Tokens, store PushStore) {
+// the browser asking. key is the public one a browser subscribes with; ""
+// when the server has none, and then it sends no notifications.
+func RegisterPush(mux *http.ServeMux, tokens auth.Tokens, store PushStore, key string) {
+	mux.HandleFunc("GET /api/v1/push/key", func(w http.ResponseWriter, _ *http.Request) {
+		if key == "" {
+			writeProblem(w, http.StatusNotFound, "Push notifications are not set up")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"key": key})
+	})
 	mux.HandleFunc("PUT /api/v1/me/push", signedIn(tokens, pushOn(store)))
 	mux.HandleFunc("DELETE /api/v1/me/push", signedIn(tokens, pushOff(store)))
 }

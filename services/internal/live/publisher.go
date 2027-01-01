@@ -44,6 +44,8 @@ type Publisher struct {
 	answers chan insight.Answer
 	tenth   int // the last tenth minute the agent was asked about
 
+	notices notices // the push notifications
+
 }
 
 func NewPublisher(hub *Hub, store *Store, matchID string, params flow.Params) *Publisher {
@@ -117,6 +119,7 @@ func (p *Publisher) Start(match event.Match) {
 	p.at = 0
 	p.tenth = 0
 	p.stats = NewStats()
+	p.startNotices(match)
 	p.store.Start(match, p.seq)
 	p.UseLineups(p.lineups)
 	p.UsePreMatch(p.before)
@@ -181,6 +184,7 @@ func (p *Publisher) update(u flow.Update) {
 	}
 	if u.Cause != nil && u.Cause.Type == event.Clock {
 		p.stopped = u.Cause.Stopped
+		p.notifyClock(*u.Cause)
 	}
 
 	if u.Cause != nil && !u.Cause.Type.Internal() {
@@ -191,6 +195,7 @@ func (p *Publisher) update(u flow.Update) {
 				addGoal(&s.Score, *me.Side)
 			}
 		})
+		p.notifyEvent(me)
 	}
 
 	if u.Cause != nil && p.stats.Add(*u.Cause, p.modelXG(*u.Cause)) {
@@ -218,11 +223,13 @@ func (p *Publisher) update(u flow.Update) {
 		}
 	})
 	p.at = u.At
+	p.notifyJumps(fu.Point.Minute)
 	p.ask(u)
 }
 
 func (p *Publisher) finish() {
 	p.whistle(event.Fulltime, "finished")
+	p.notify(Notice{Kind: "end"})
 	p.situation.Finished = true // the result is known: 100% for it
 	p.predict()
 }

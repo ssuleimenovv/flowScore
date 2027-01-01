@@ -25,6 +25,7 @@ import (
 	"github.com/ssuleimenovv/flowscore/services/internal/predict"
 	"github.com/ssuleimenovv/flowscore/services/internal/provider/espn"
 	"github.com/ssuleimenovv/flowscore/services/internal/provider/statsbomb"
+	"github.com/ssuleimenovv/flowscore/services/internal/push"
 	"github.com/ssuleimenovv/flowscore/services/internal/season"
 	"github.com/ssuleimenovv/flowscore/services/internal/xg"
 	"github.com/ssuleimenovv/flowscore/services/internal/youtube"
@@ -101,6 +102,8 @@ func main() {
 		log.Print("database: connected, schema up to date")
 	}
 
+	pushKeys, sender := pushSender(ctx, browsers)
+
 	hub := live.NewHub()
 	store := live.NewStore()
 	if archive != nil {
@@ -174,6 +177,9 @@ func main() {
 			newPublisher: func(matchID string) *live.Publisher {
 				p := newPublisher(matchID)
 				p.UseRatings(seasons)
+				if sender != nil {
+					p.UseNotifier(sender)
+				}
 				return p
 			},
 		}
@@ -211,7 +217,7 @@ func main() {
 		}.Register(mux)
 		api.RegisterFollows(mux, tokens, follows)
 		api.RegisterFollowedMatches(mux, tokens, archive)
-		api.RegisterPush(mux, tokens, browsers)
+		api.RegisterPush(mux, tokens, browsers, pushKeys.Public)
 	}
 
 	srv := &http.Server{
@@ -366,4 +372,21 @@ func clubVideos() api.Videos {
 		return nil
 	}
 	return youtube.Client{Key: key}
+}
+
+// pushSender sends the push notifications when its keys are set and there is
+// a database with the browsers; nil otherwise. Keys that do not fit turn it
+// off too: the rest of the server does not need them.
+func pushSender(ctx context.Context, browsers *db.Push) (push.Keys, *push.Sender) {
+	keys := push.Keys{Public: os.Getenv("FLOWSCORE_VAPID_PUBLIC"), Private: os.Getenv("FLOWSCORE_VAPID_PRIVATE")}
+	if browsers == nil || keys.Private == "" {
+		log.Print("push: no database or no FLOWSCORE_VAPID keys, no notifications")
+		return push.Keys{}, nil
+	}
+	if err := keys.Check(); err != nil {
+		log.Printf("push: FLOWSCORE_VAPID keys: %v; no notifications", err)
+		return push.Keys{}, nil
+	}
+	log.Print("push: notifications are on")
+	return keys, push.NewSender(ctx, browsers, keys, env("FLOWSCORE_SITE", "https://flowscore-pi.vercel.app"))
 }

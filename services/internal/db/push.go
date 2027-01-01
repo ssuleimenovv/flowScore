@@ -46,6 +46,12 @@ func (p *Push) Remove(ctx context.Context, userID, endpoint string) error {
 	return err
 }
 
+// Forget drops a browser whose push service no longer takes messages for it.
+func (p *Push) Forget(ctx context.Context, endpoint string) error {
+	_, err := p.Pool.Exec(ctx, `DELETE FROM push_subscriptions WHERE endpoint = $1`, endpoint)
+	return err
+}
+
 // Following is the browsers of everyone who follows any of the teams. A
 // browser is there once, whichever of them its user follows.
 func (p *Push) Following(ctx context.Context, teamIDs ...string) ([]PushSubscription, error) {

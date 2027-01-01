@@ -30,7 +30,7 @@ func TestPush(t *testing.T) {
 	tokens := auth.Tokens{Secret: []byte("a secret of at least thirty-two bytes"), TTL: 15 * time.Minute}
 	store := fakePush{}
 	mux := http.NewServeMux()
-	RegisterPush(mux, tokens, store)
+	RegisterPush(mux, tokens, store, "public-key")
 	token, err := tokens.Issue("ayan", time.Now())
 	if err != nil {
 		t.Fatal(err)
@@ -69,6 +69,18 @@ func TestPush(t *testing.T) {
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPut, "/api/v1/me/push", strings.NewReader(on(chrome, "20"))))
 	if rec.Code != http.StatusUnauthorized {
 		t.Errorf("a guest: %d, want 401", rec.Code)
+	}
+}
+
+func TestPushKey(t *testing.T) {
+	for key, want := range map[string]int{"public-key": http.StatusOK, "": http.StatusNotFound} {
+		mux := http.NewServeMux()
+		RegisterPush(mux, auth.Tokens{}, fakePush{}, key)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/push/key", nil))
+		if rec.Code != want || !strings.Contains(rec.Body.String(), key) {
+			t.Errorf("key %q: %d %s, want %d", key, rec.Code, rec.Body, want)
+		}
 	}
 }
 

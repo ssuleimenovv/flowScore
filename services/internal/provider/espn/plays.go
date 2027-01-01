@@ -156,16 +156,16 @@ func isShot(t event.Type) bool {
 }
 
 // situation is what led to a shot, as xg.Situation names it. The commentary
-// only says so in words, Opta's: "from a direct free kick", "following a
-// corner", "following a set piece situation".
+// only says so in words, Opta's: "from a direct free kick". Its "following a
+// corner" and "following a set piece situation" are not the model's set
+// piece, which is the whole possession after one: such shots go in as often
+// as the ones of open play, so that is what they are (docs/XG.md, 3).
 func situation(play, text string) string {
 	switch {
 	case strings.HasPrefix(play, "penalty"):
 		return "penalty"
 	case strings.Contains(text, "direct free kick"):
 		return "free_kick"
-	case strings.Contains(text, "following a corner"), strings.Contains(text, "following a set piece"):
-		return "set_piece"
 	default:
 		return "open_play"
 	}

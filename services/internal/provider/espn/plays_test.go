@@ -103,3 +103,17 @@ func TestParsePlaysKinds(t *testing.T) {
 		t.Errorf("handball: %+v", h)
 	}
 }
+
+// The words after a corner are not the model's set piece: see docs/XG.md
+func TestSituation(t *testing.T) {
+	for _, tt := range []struct{ play, text, want string }{
+		{"penalty---scored", "converts the penalty with a left footed shot.", "penalty"},
+		{"shot-on-target", "right footed shot from a direct free kick is saved.", "free_kick"},
+		{"shot-off-target", "header from the centre of the box following a corner.", "open_play"},
+		{"shot-off-target", "left footed shot following a set piece situation.", "open_play"},
+	} {
+		if got := situation(tt.play, tt.text); got != tt.want {
+			t.Errorf("%q: %s, want %s", tt.text, got, tt.want)
+		}
+	}
+}

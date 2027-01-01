@@ -59,11 +59,26 @@ type playerMatch struct {
 	Shots     int         `json:"shots"`
 	OnTarget  int         `json:"onTarget"`
 	XG        *float64    `json:"xg"` // our model's; null when the source gave no places of the shots
+	// The team's Flow over the player's minutes, and how far that is from the
+	// team's average of the season; null when the match's Flow says little, as
+	// with a cup's commentary of the goals only, or with no whole minute played
+	Flow       *float64 `json:"flow"`
+	FlowChange *float64 `json:"flowChange"`
+}
+
+// playerFlow is the player's season at their club. Someone who is always on
+// the pitch makes the average he is measured against, so his change is near
+// 0 whatever he does: the minutes tell how much of the season that is.
+type playerFlow struct {
+	Change      float64 `json:"change"`      // flowChange averaged over the minutes
+	Minutes     int     `json:"minutes"`     // the player's
+	TeamMinutes int     `json:"teamMinutes"` // the club's, in the same matches and the ones he missed
 }
 
 type playerPage struct {
 	Player  playerInfo    `json:"player"`
 	Colors  []string      `json:"colors"`  // the club's, as on its page; [] for none
+	Flow    *playerFlow   `json:"flow"`    // null without a club, or a match for it with a known Flow
 	Matches []playerMatch `json:"matches"` // the ones the player got on the pitch in, newest first
 }
 
@@ -93,11 +108,13 @@ func playerHandler(seasons Seasons, kept *cache[espn.Athlete], ids []string) htt
 			t := toTeam(*a.Team)
 			p.Player.Team = &t
 		}
+		var games []season.Game // of every competition, for the teams' averages
 		for _, lid := range ids {
 			l, ok := seasons.League(lid)
 			if !ok {
 				continue
 			}
+			games = append(games, l.Games...)
 			for _, g := range l.Games {
 				if m, ok := playerMatchOf(g, l.ID, id); ok {
 					p.Matches = append(p.Matches, m)
@@ -109,8 +126,91 @@ func playerHandler(seasons Seasons, kept *cache[espn.Athlete], ids []string) htt
 			}
 		}
 		slices.SortStableFunc(p.Matches, func(a, b playerMatch) int { return b.KickoffAt.Compare(a.KickoffAt) })
+		addFlowChange(p.Matches, games)
+		if a.Team != nil {
+			p.Flow = playerFlowOf(p.Matches, games, a.Team.ID)
+		}
 		writeJSON(w, http.StatusOK, p)
 	}
+}
+
+// addFlowChange sets each match's flowChange: against the average of the
+// team the player was in then, which for a transferred one is not always
+// the club of today
+func addFlowChange(matches []playerMatch, games []season.Game) {
+	averages := map[string]float64{} // by team ID
+	for i := range matches {
+		m := &matches[i]
+		if m.Flow == nil {
+			continue
+		}
+		id := m.teamID()
+		if _, ok := averages[id]; !ok {
+			averages[id] = averageFlow(games, id)
+		}
+		change := *m.Flow - averages[id]
+		m.FlowChange = &change
+	}
+}
+
+// averageFlow is a team's Flow over its matches with a full commentary. It
+// is asked only for a team that has one.
+func averageFlow(games []season.Game, teamID string) float64 {
+	total, n := 0.0, 0
+	for _, g := range games {
+		if g.Flow == nil || !g.Flow.XGKnown {
+			continue
+		}
+		switch teamID {
+		case g.Home.Team.ID:
+			total += g.Flow.Home
+		case g.Away.Team.ID:
+			total += g.Flow.Away
+		default:
+			continue
+		}
+		n++
+	}
+	return total / float64(max(n, 1))
+}
+
+// playerFlowOf adds up the player's matches for the club; nil without any
+func playerFlowOf(matches []playerMatch, games []season.Game, teamID string) *playerFlow {
+	var f playerFlow
+	for _, m := range matches {
+		if m.FlowChange != nil && m.teamID() == teamID {
+			f.Change += *m.FlowChange * float64(m.Minutes)
+			f.Minutes += m.Minutes
+		}
+	}
+	if f.Minutes == 0 {
+		return nil
+	}
+	f.Change /= float64(f.Minutes)
+	for _, g := range games {
+		if g.Flow != nil && g.Flow.XGKnown && (g.Home.Team.ID == teamID || g.Away.Team.ID == teamID) {
+			f.TeamMinutes += matchMinutes(g.Flow.Players)
+		}
+	}
+	return &f
+}
+
+// matchMinutes is how long a match was: the minutes of whoever played all
+// of it, a goalkeeper as a rule
+func matchMinutes(players []season.PlayerMatch) int {
+	longest := 0
+	for _, p := range players {
+		longest = max(longest, p.Minutes)
+	}
+	return longest
+}
+
+// teamID is the team the player was in
+func (m playerMatch) teamID() string {
+	if m.Side == event.Home {
+		return m.Home.ID
+	}
+	return m.Away.ID
 }
 
 // playerMatchOf is a match as the player's page lists it; false for one the
@@ -132,6 +232,9 @@ func playerMatchOf(g season.Game, leagueID, playerID string) (playerMatch, bool)
 	}
 	if g.Flow.XGKnown {
 		m.XG = &p.XG
+		if p.FlowKnown {
+			m.Flow = &p.Flow
+		}
 	}
 	return m, true
 }

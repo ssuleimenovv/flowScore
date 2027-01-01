@@ -1674,10 +1674,17 @@ components:
 
     PlayerPage:
       type: object
-      required: [player, colors, matches]
+      required: [player, colors, flow, matches]
       properties:
         player:
           $ref: '#/components/schemas/PlayerInfo'
+        flow:
+          description: >-
+            The player's effect on the Flow of their club this season; null
+            without a club, or a match for it with a known Flow
+          oneOf:
+            - $ref: '#/components/schemas/PlayerFlow'
+            - type: 'null'
         colors:
           type: array
           description: >-
@@ -1691,6 +1698,24 @@ components:
           description: The matches the player got on the pitch in, in every competition the gateway follows, newest first
           items:
             $ref: '#/components/schemas/PlayerMatch'
+
+    PlayerFlow:
+      type: object
+      required: [change, minutes, teamMinutes]
+      properties:
+        change:
+          type: number
+          description: >-
+            PlayerMatch.flowChange averaged over the minutes. Near 0 for
+            someone who is always on the pitch, who makes the average himself:
+            show it with the share of the minutes
+          example: 3.8
+        minutes:
+          type: integer
+          description: The player's, in the club's matches with a known Flow
+        teamMinutes:
+          type: integer
+          description: The club's in all of those matches, the ones the player missed too
 
     PlayerInfo:
       type: object
@@ -1724,7 +1749,7 @@ components:
     PlayerMatch:
       type: object
       required:
-        [id, leagueId, league, kickoffAt, home, away, score, side, starter, minutes, goals, assists, shots, onTarget, xg]
+        [id, leagueId, league, kickoffAt, home, away, score, side, starter, minutes, goals, assists, shots, onTarget, xg, flow, flowChange]
       properties:
         id:
           type: string
@@ -1766,6 +1791,14 @@ components:
             Our model's, over the player's shots; null when the source gave no
             places of the match's shots (ESPN's commentary of a cup match has
             the goals only)
+        flow:
+          type: [number, 'null']
+          description: >-
+            The team's Flow over the player's minutes; null when xg is, or
+            with no whole minute played
+        flowChange:
+          type: [number, 'null']
+          description: flow less the team's average of the season; null when flow is
 
     TeamForm:
       type: object

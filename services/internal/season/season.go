@@ -186,7 +186,7 @@ func (s *Seasons) read(ctx context.Context, league, matchID string) (MatchFlow, 
 	f := Measure(events, s.Params, s.XG)
 	// A match without the lineups still has its Flow
 	if lineups, err := espn.ParseRosters(body); err == nil {
-		f.Players = Players(events, lineups, s.XG)
+		f.Players = Players(events, lineups, s.XG, flow.Trace(events, s.Params))
 	}
 	return f, nil
 }

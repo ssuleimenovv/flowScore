@@ -1,11 +1,13 @@
 package season
 
 import (
+	"cmp"
 	"math"
 	"strings"
 	"time"
 
 	"github.com/ssuleimenovv/flowscore/services/internal/event"
+	"github.com/ssuleimenovv/flowscore/services/internal/flow"
 	"github.com/ssuleimenovv/flowscore/services/internal/xg"
 )
 
@@ -23,15 +25,18 @@ type PlayerMatch struct {
 	Shots    int // a goal is a shot on target too
 	OnTarget int
 	XG       float64 // our model's, over the player's shots
+	// The team's Flow over the minutes the player was on the pitch. FlowKnown
+	// is false for one who came on too late for a whole minute of it
+	Flow      float64
+	FlowKnown bool
 }
 
 // Players is what each player who got on the pitch did: the starters and
 // the substitutes who came on. ESPN's commentary names the players without
 // their IDs, so a player is found by the ID when there is one, else by the
 // side and the name. nil without the lineups, which ESPN gives for most
-// matches but not all.
-
-func Players(events []event.Event, l *event.Lineups, model *xg.Model) []PlayerMatch {
+// matches but not all. samples is the match's Flow minute by minute.
+func Players(events []event.Event, l *event.Lineups, model *xg.Model, samples []flow.Sample) []PlayerMatch {
 	if l == nil {
 		return nil
 	}
@@ -49,9 +54,11 @@ func Players(events []event.Event, l *event.Lineups, model *xg.Model) []PlayerMa
 			}
 			index[p.ID] = len(players)
 			byName[string(side.side)+" "+p.Name] = len(players)
-			players = append(players, PlayerMatch{
+			m := PlayerMatch{
 				ID: p.ID, Name: p.Name, Number: p.Number, Role: p.Role, Side: side.side, Starter: p.Starter, Minutes: minutes(p, end),
-			})
+			}
+			m.Flow, m.FlowKnown = flowWith(p, side.side, samples)
+			players = append(players, m)
 		}
 	}
 
@@ -111,4 +118,31 @@ func minutes(p event.Player, end time.Duration) int {
 		to = p.Off.Elapsed
 	}
 	return int(math.Round(max(0, to-from).Minutes()))
+}
+
+// flowWith is the team's Flow averaged over the minutes the player was on
+// the pitch; false without a whole one. The period counts as well as the
+// time: 45+2 of the first half comes before 46 of the second.
+func flowWith(p event.Player, side event.Side, samples []flow.Sample) (float64, bool) {
+	total, n := 0.0, 0
+	for _, s := range samples {
+		if p.On != nil && !after(s, *p.On) || p.Off != nil && after(s, *p.Off) {
+			continue
+		}
+		if side == event.Home {
+			total += s.Home
+		} else {
+			total += s.Away
+		}
+		n++
+	}
+	if n == 0 {
+		return 0, false
+	}
+	return total / float64(n), true
+}
+
+// after reports whether a minute of Flow ended after the moment
+func after(s flow.Sample, m event.Moment) bool {
+	return cmp.Or(cmp.Compare(s.Period, m.Period), cmp.Compare(s.At, m.Elapsed)) > 0
 }

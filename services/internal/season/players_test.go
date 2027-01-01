@@ -38,7 +38,7 @@ func TestPlayers(t *testing.T) {
 		{ID: "end", Type: event.Fulltime, Elapsed: 94 * time.Minute},
 	}
 
-	players := Players(events, l, nil)
+	players := Players(events, l, nil, nil)
 	if len(players) != 4 {
 		t.Fatalf("%d players, want 4: the bench is left out", len(players))
 	}
@@ -56,8 +56,34 @@ func TestPlayers(t *testing.T) {
 		t.Errorf("van Dijk %+v", vanDijk)
 	}
 
-	if Players(events, nil, nil) != nil {
+	if Players(events, nil, nil, nil) != nil {
 		t.Error("players without lineups")
+	}
+}
+
+func TestFlowWith(t *testing.T) {
+	sample := func(period, minute int, home float64) flow.Sample {
+		return flow.Sample{Period: period, At: time.Duration(minute) * time.Minute, Home: home, Away: 100 - home}
+	}
+	// The first half ran to 45+2, which is later on the clock than the start
+	// of the second
+	samples := []flow.Sample{sample(1, 45, 10), sample(1, 46, 20), sample(1, 47, 30), sample(2, 46, 60), sample(2, 47, 80)}
+	halfTime := &event.Moment{Period: 2, Elapsed: 45 * time.Minute}
+	for name, tt := range map[string]struct {
+		player event.Player
+		side   event.Side
+		want   float64
+		known  bool
+	}{
+		"the whole match":    {event.Player{Starter: true}, event.Home, 40, true},
+		"away":               {event.Player{Starter: true}, event.Away, 60, true},
+		"off at half-time":   {event.Player{Starter: true, Off: halfTime}, event.Home, 20, true},
+		"on at half-time":    {event.Player{On: halfTime}, event.Home, 70, true},
+		"on at the very end": {event.Player{On: &event.Moment{Period: 2, Elapsed: 47 * time.Minute}}, event.Home, 0, false},
+	} {
+		if got, known := flowWith(tt.player, tt.side, samples); got != tt.want || known != tt.known {
+			t.Errorf("%s: %v, %v; want %v, %v", name, got, known, tt.want, tt.known)
+		}
 	}
 }
 

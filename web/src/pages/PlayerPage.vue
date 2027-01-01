@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // The player page (Player and PlayerSeason boards): their card, then their
-// season in our matches. Load and the impact on Flow come with D6.
+// load and effect on the Flow, and their season in our matches.
 import { computed, onBeforeUnmount, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { useNavTitle } from '@/app/layout/navigation'
 import { tintStyle } from '@/features/league/accents'
 import { teamAccent } from '@/features/team/clubColor'
+import { impactOf } from '@/features/player/impact'
+import { loadOf } from '@/features/player/load'
 import {
   clubLeague,
   finishing,
@@ -15,6 +17,8 @@ import {
   totals,
 } from '@/features/player/player'
 import FinishingCard from '@/features/player/ui/FinishingCard.vue'
+import ImpactCard from '@/features/player/ui/ImpactCard.vue'
+import LoadCard from '@/features/player/ui/LoadCard.vue'
 import MatchLogCard from '@/features/player/ui/MatchLogCard.vue'
 import PlayerHero from '@/features/player/ui/PlayerHero.vue'
 import SeasonTiles from '@/features/player/ui/SeasonTiles.vue'
@@ -46,6 +50,9 @@ const screen = computed(() =>
 const notFound = computed(() => error.value instanceof ApiError && error.value.status === 404)
 
 const season = computed(() => (page.value ? totals(page.value.matches) : null))
+// Counted again with every answer of the API, which comes every few minutes
+const load = computed(() => (page.value ? loadOf(page.value.matches, new Date()) : null))
+const impact = computed(() => (page.value ? impactOf(page.value.matches, page.value.flow) : null))
 const rows = computed(() => page.value?.matches.map((m) => logRow(m)) ?? [])
 
 // The club's colour, else its league's accent, as on the club's page
@@ -69,6 +76,10 @@ onBeforeUnmount(() => setTitle(null))
     <template v-if="screen.view === 'content' && page">
       <PlayerHero :player="page.player" />
       <SeasonTiles v-if="season" :tiles="seasonTiles(season)" />
+      <div v-if="load" class="form">
+        <LoadCard :load />
+        <ImpactCard :impact />
+      </div>
       <div class="season">
         <FinishingCard v-if="season" :f="finishing(season)" />
         <MatchLogCard :rows />
@@ -129,6 +140,7 @@ onBeforeUnmount(() => setTitle(null))
   padding: 20px;
 }
 
+.form,
 .season {
   display: flex;
   flex-direction: column;
@@ -142,7 +154,21 @@ onBeforeUnmount(() => setTitle(null))
     padding: var(--fs-space-24) var(--fs-page-padding) var(--fs-space-40);
   }
 
-  /* PlayerSeason: "Голы против xG" in a 400 px column beside the log */
+  .form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: var(--fs-space-24);
+    align-items: start;
+  }
+
+  .season {
+    gap: 22px;
+  }
+}
+
+/* PlayerSeason: "Голы против xG" in a 400 px column beside the log, once
+   the log's nine columns fit there */
+@media (min-width: 1160px) {
   .season {
     display: grid;
     grid-template-columns: 400px minmax(0, 1fr);

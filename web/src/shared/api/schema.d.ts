@@ -980,10 +980,23 @@ export interface components {
         };
         PlayerPage: {
             player: components["schemas"]["PlayerInfo"];
+            /** @description The player's effect on the Flow of their club this season; null without a club, or a match for it with a known Flow */
+            flow: components["schemas"]["PlayerFlow"] | null;
             /** @description The colours of the player's club, as TeamPage.colors; empty for a player without a club or a club none of the seasons has */
             colors: string[];
             /** @description The matches the player got on the pitch in, in every competition the gateway follows, newest first */
             matches: components["schemas"]["PlayerMatch"][];
+        };
+        PlayerFlow: {
+            /**
+             * @description PlayerMatch.flowChange averaged over the minutes. Near 0 for someone who is always on the pitch, who makes the average himself: show it with the share of the minutes
+             * @example 3.8
+             */
+            change: number;
+            /** @description The player's, in the club's matches with a known Flow */
+            minutes: number;
+            /** @description The club's in all of those matches, the ones the player missed too */
+            teamMinutes: number;
         };
         PlayerInfo: {
             id: string;
@@ -1024,6 +1037,10 @@ export interface components {
             onTarget: number;
             /** @description Our model's, over the player's shots; null when the source gave no places of the match's shots (ESPN's commentary of a cup match has the goals only) */
             xg: number | null;
+            /** @description The team's Flow over the player's minutes; null when xg is, or with no whole minute played */
+            flow: number | null;
+            /** @description flow less the team's average of the season; null when flow is */
+            flowChange: number | null;
         };
         TeamForm: {
             /** @description The team's last matches of any competition, oldest first */

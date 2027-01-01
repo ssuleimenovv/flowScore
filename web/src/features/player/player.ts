@@ -165,6 +165,15 @@ export interface LogRow {
   goals: number
   assists: number
   xg: string
+  flow: string // «+12»; «—» when it is not known
+  flowUp: boolean // above the team's average
+}
+
+// «+12», «−3», «0»: with its sign, and the minus of the board
+export function signed(n: number, digits = 0): string {
+  const size = Math.abs(n).toFixed(digits)
+  if (Number(size) === 0) return size
+  return `${n < 0 ? '−' : '+'}${size}`
 }
 
 export function logRow(m: PlayerMatch, timeZone?: string): LogRow {
@@ -178,6 +187,8 @@ export function logRow(m: PlayerMatch, timeZone?: string): LogRow {
     goals: m.goals,
     assists: m.assists,
     xg: m.xg === null ? '—' : m.xg.toFixed(2),
+    flow: m.flowChange === null ? '—' : signed(m.flowChange),
+    flowUp: m.flowChange !== null && m.flowChange > 0,
   }
 }
 

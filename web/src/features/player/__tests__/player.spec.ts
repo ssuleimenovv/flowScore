@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { PlayerMatch } from '@/shared/api/types'
+import { impactOf } from '../impact'
+import { loadOf } from '../load'
 import { clubLeague, finishing, logRow, per90, photoCredit, seasonTiles, totals } from '../player'
 
 const team = (code: string) => ({ id: code, code, name: code })
@@ -22,6 +24,8 @@ function match(over: Partial<PlayerMatch>): PlayerMatch {
     shots: 0,
     onTarget: 0,
     xg: 0,
+    flow: null,
+    flowChange: null,
     ...over,
   }
 }
@@ -93,7 +97,104 @@ describe('player', () => {
 
   it('writes a match from the side of the player', () => {
     const row = logRow(season[1]!, 'UTC')
-    expect(row).toMatchObject({ opponent: 'LIV', venue: 'Г', score: '1:3', date: '21 нояб' })
+    expect(row).toMatchObject({
+      opponent: 'LIV',
+      venue: 'Г',
+      score: '1:3',
+      date: '21 нояб',
+      flow: '—',
+    })
+    expect(logRow(match({ flowChange: 11.6 }))).toMatchObject({ flow: '+12', flowUp: true })
+    expect(logRow(match({ flowChange: -3.2 }))).toMatchObject({ flow: '−3', flowUp: false })
+  })
+})
+
+describe('loadOf', () => {
+  const now = new Date('2026-09-22T20:00:00Z')
+  // The matches of the Player board, newest first
+  const board = [
+    match({ id: '4', kickoffAt: '2026-09-20T14:00:00Z', minutes: 72, away: team('ARS') }),
+    match({ id: '3', kickoffAt: '2026-09-18T14:00:00Z', minutes: 78 }),
+    match({ id: '2', kickoffAt: '2026-09-16T19:00:00Z', minutes: 90 }),
+    match({ id: '1', kickoffAt: '2026-09-13T14:00:00Z', minutes: 90 }),
+  ]
+
+  it('weighs the last ten days against four full matches', () => {
+    const l = loadOf(board, now, 'UTC')!
+    expect(l).toMatchObject({
+      value: '0.92',
+      level: 'Высокая нагрузка',
+      line: '330′ за 10 дней · 2 дня отдыха',
+      steps: [true, true, true, true],
+    })
+    expect(l.matches[0]).toEqual({
+      id: '4',
+      opponent: 'ARS',
+      date: '20 сент',
+      minutes: 72,
+      width: '80%',
+    })
+  })
+
+  it('leaves out what is older, and lists it still', () => {
+    const l = loadOf(board, new Date('2026-10-11T20:00:00Z'), 'UTC')!
+    expect(l).toMatchObject({
+      value: '0.00',
+      level: 'Без нагрузки',
+      line: '0′ за 10 дней · 21 день отдыха',
+      steps: [false, false, false, false],
+    })
+    expect(l.matches).toHaveLength(4)
+    expect(loadOf([], now)).toBeNull()
+  })
+
+  it('says so on the day of a match', () => {
+    const today = match({ kickoffAt: '2026-09-22T12:00:00Z', minutes: 95 })
+    expect(loadOf([today], now)).toMatchObject({
+      value: '0.26',
+      line: '95′ за 10 дней · меньше суток отдыха',
+      matches: [{ width: '100%' }],
+    })
+  })
+})
+
+describe('impactOf', () => {
+  const matches = [
+    match({ id: '3', flow: 80, flowChange: 22, away: team('NEW') }),
+    match({ id: '2' }), // a cup match, its Flow not known
+    match({ id: '1', flow: 55, flowChange: -3.4, away: team('CHE') }),
+  ]
+
+  it('draws the known matches, oldest first', () => {
+    const i = impactOf(matches, { change: 3.84, minutes: 500, teamMinutes: 1000 })!
+    expect(i.bars).toEqual([
+      { id: '1', code: 'CHE', up: 0, down: 10, label: '−3, CHE' },
+      { id: '3', code: 'NEW', up: 66, down: 0, label: '+22, NEW' },
+    ])
+    expect(i.text).toContain('1 из 2. Сильнее всего: +22 против NEW.')
+    expect(i.season).toEqual({
+      value: '+3.8',
+      text: 'В среднем за сезон. На поле 50% минут клуба.',
+    })
+  })
+
+  it('shrinks the bars to fit the largest', () => {
+    const i = impactOf([match({ flowChange: -35 }), match({ flowChange: 7 })], null)!
+    expect(i.bars.map((b) => [b.up, b.down])).toEqual([
+      [14, 0],
+      [0, 70],
+    ])
+    expect(i.season).toBeNull()
+  })
+
+  it('warns about someone who is always on the pitch', () => {
+    const i = impactOf(matches, { change: -0.04, minutes: 850, teamMinutes: 1000 })!
+    expect(i.season!.value).toBe('0.0')
+    expect(i.season!.text).toContain('85% минут клуба: среднее команды почти целиком')
+  })
+
+  it('has nothing to show without a known Flow', () => {
+    expect(impactOf([match({})], null)).toBeNull()
   })
 })
 

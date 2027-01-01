@@ -2,8 +2,8 @@
 import type { LogRow } from '../player'
 
 // "Матчи сезона" from PlayerSeason: a table on the desktop, two lines a
-// match on the phone. The Flow column comes with D6. Old matches have no
-// page of their own yet, so the rows lead nowhere.
+// match on the phone, which has no room for the Flow column. Old matches
+// have no page of their own yet, so the rows lead nowhere.
 const { rows } = defineProps<{ rows: LogRow[] }>()
 </script>
 
@@ -24,6 +24,7 @@ const { rows } = defineProps<{ rows: LogRow[] }>()
         <span>Г</span>
         <span>А</span>
         <span>xG</span>
+        <span class="flow">Flow</span>
       </div>
       <ul class="list">
         <li v-for="r in rows" :key="r.id" class="row">
@@ -40,12 +41,16 @@ const { rows } = defineProps<{ rows: LogRow[] }>()
           <span class="goals mono">{{ r.goals }}</span>
           <span class="assists mono">{{ r.assists }}</span>
           <span class="xg mono">{{ r.xg }}</span>
+          <span class="flow mono" :class="{ up: r.flowUp }">{{ r.flow }}</span>
           <span class="phone ga mono" :aria-label="`голы ${r.goals}, ассисты ${r.assists}`">
             {{ r.goals }} + {{ r.assists }}
           </span>
         </li>
       </ul>
-      <span class="legend">Д — дома, Г — в гостях.</span>
+      <span class="legend"
+        >Д — дома, Г — в гостях. Flow — насколько Flow команды с игроком на поле отличался от её
+        среднего за сезон.</span
+      >
     </template>
   </section>
 </template>
@@ -105,6 +110,7 @@ const { rows } = defineProps<{ rows: LogRow[] }>()
 .goals,
 .assists,
 .xg,
+.flow,
 .legend {
   display: none;
 }
@@ -146,7 +152,7 @@ const { rows } = defineProps<{ rows: LogRow[] }>()
   }
 
   .row {
-    grid-template-columns: 80px minmax(0, 1fr) 36px 52px 44px 32px 32px 56px;
+    grid-template-columns: 80px minmax(0, 1fr) 36px 52px 44px 32px 32px 56px 56px;
     gap: var(--fs-space-12);
     min-height: 0;
     padding: var(--fs-space-12) 0;
@@ -169,6 +175,7 @@ const { rows } = defineProps<{ rows: LogRow[] }>()
   .goals,
   .assists,
   .xg,
+  .flow,
   .legend {
     display: block;
   }
@@ -197,6 +204,20 @@ const { rows } = defineProps<{ rows: LogRow[] }>()
 
   .goals {
     font-weight: 700;
+  }
+
+  .flow {
+    text-align: right;
+  }
+
+  .flow.mono {
+    color: var(--fs-muted);
+    font-size: var(--fs-text-subheadline);
+    font-weight: 700;
+  }
+
+  .flow.up {
+    color: var(--fs-tint);
   }
 }
 </style>

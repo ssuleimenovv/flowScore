@@ -53,6 +53,8 @@ function played(goals: number, assists: number, minutes = 90): PlayerMatch {
     shots: 0,
     onTarget: 0,
     xg: null,
+    flow: null,
+    flowChange: null,
   }
 }
 

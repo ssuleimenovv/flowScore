@@ -52,6 +52,7 @@ export type TeamMatch = Schemas['TeamMatch']
 export type TeamLeague = Schemas['TeamLeague']
 export type PlayerPage = Schemas['PlayerPage']
 export type PlayerInfo = Schemas['PlayerInfo']
+export type PlayerFlow = Schemas['PlayerFlow']
 export type PlayerMatch = Schemas['PlayerMatch']
 export type PlayerPhoto = NonNullable<Schemas['PlayerPhoto']>
 export type SquadList = Schemas['SquadList']

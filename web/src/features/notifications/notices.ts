@@ -14,9 +14,8 @@ import type {
 } from '@/shared/api/types'
 
 // "Уведомления" are put together here, from what the API already gives about
-// the clubs and players the user follows. Nothing is kept on the server yet,
-// so a goal or a jump lives as long as the gateway follows its match, and
-// afterwards the result and the player's goals stay.
+// the clubs and players the user follows. The server keeps the finished
+// matches with their events; the notices themselves are kept nowhere.
 
 export type NoticeKind = 'jump' | 'goal' | 'red' | 'start' | 'end' | 'player'
 

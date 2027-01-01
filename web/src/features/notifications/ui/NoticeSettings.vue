@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppCard from '@/shared/ui/AppCard.vue'
+import AppSwitch from '@/shared/ui/AppSwitch.vue'
 import { THRESHOLD, type Settings } from '../notices'
 
 // What the feed tells, and how big a jump has to be (StubScreensExtended)
@@ -24,11 +25,11 @@ function points(n: number): string {
 </script>
 
 <template>
-  <AppCard as="aside" class="settings" aria-labelledby="notice-settings">
+  <AppCard as="section" class="settings" aria-labelledby="notice-settings">
     <h2 id="notice-settings" class="title">Что показывать</h2>
     <label v-for="r in ROWS" :key="r.key" class="row">
       {{ r.label }}
-      <input v-model="settings[r.key]" class="switch" type="checkbox" role="switch" />
+      <AppSwitch v-model="settings[r.key]" />
     </label>
     <div class="threshold" :class="{ off: !settings.jumps }">
       <div class="head">
@@ -77,40 +78,6 @@ function points(n: number): string {
 .row + .row,
 .threshold {
   border-top: 1px solid var(--fs-line);
-}
-
-/* The iOS switch: 51 by 31, the knob 27 */
-.switch {
-  position: relative;
-  flex-shrink: 0;
-  width: 51px;
-  height: 31px;
-  border-radius: var(--fs-radius-full);
-  background: var(--fs-fill);
-  appearance: none;
-  cursor: pointer;
-  transition: background-color var(--fs-duration-toggle) var(--fs-ease-switch);
-}
-
-.switch::after {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 27px;
-  height: 27px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-  content: '';
-  transition: transform var(--fs-duration-toggle) var(--fs-ease-switch);
-}
-
-.switch:checked {
-  background: var(--fs-accent);
-}
-
-.switch:checked::after {
-  transform: translateX(20px);
 }
 
 .threshold {

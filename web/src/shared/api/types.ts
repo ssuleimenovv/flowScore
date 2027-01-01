@@ -67,3 +67,6 @@ export type SearchTeam = Schemas['SearchTeam']
 export type SearchLeague = Schemas['SearchLeague']
 export type SearchPlayer = Schemas['SearchPlayer']
 export type SearchMatch = Schemas['SearchMatch']
+export type PushKey = Schemas['PushKey']
+// Not to be mistaken for the browser's own PushSubscription
+export type PushSubscriptionInput = Schemas['PushSubscription']

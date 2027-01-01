@@ -19,6 +19,7 @@ import {
 } from '@/features/notifications/notices'
 import NoticeRow from '@/features/notifications/ui/NoticeRow.vue'
 import NoticeSettings from '@/features/notifications/ui/NoticeSettings.vue'
+import PushSwitch from '@/features/notifications/ui/PushSwitch.vue'
 import { useKept } from '@/features/notifications/useKept'
 import { useMatchEvents } from '@/features/notifications/useMatchEvents'
 import { resolveScreenState } from '@/shared/state/screenState'
@@ -150,7 +151,10 @@ onBeforeUnmount(() => {
             </AppButton>
           </StateMessage>
         </AppCard>
-        <NoticeSettings v-model="settings" />
+        <aside class="side">
+          <PushSwitch />
+          <NoticeSettings v-model="settings" />
+        </aside>
       </div>
     </template>
 
@@ -212,6 +216,11 @@ onBeforeUnmount(() => {
 .days {
   display: flex;
   flex-direction: column;
+  gap: var(--fs-space-24);
+}
+
+.side {
+  display: grid;
   gap: var(--fs-space-24);
 }
 

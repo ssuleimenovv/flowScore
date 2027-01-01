@@ -580,6 +580,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/push/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The key a browser subscribes to push notifications with */
+        get: operations["getPushKey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Send push notifications to this browser
+         * @description Sent again to change the settings; one browser is kept once.
+         */
+        put: operations["turnPushOn"];
+        post?: never;
+        /** Stop sending to a browser; one never on is fine */
+        delete: operations["turnPushOff"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/follows/teams/{teamId}": {
         parameters: {
             query?: never;
@@ -685,6 +723,25 @@ export interface components {
         };
         MatchList: {
             items: components["schemas"]["MatchSummary"][];
+        };
+        PushKey: {
+            key: string;
+        };
+        PushSubscription: {
+            /** @example https://fcm.googleapis.com/fcm/send/abc */
+            endpoint: string;
+            keys: {
+                p256dh: string;
+                auth: string;
+            };
+            settings: {
+                jumps: boolean;
+                /** @description Red cards too */
+                goals: boolean;
+                /** @description The start and the end of a match */
+                matches: boolean;
+                threshold: number;
+            };
         };
         FollowedMatchList: {
             items: components["schemas"]["FollowedMatch"][];
@@ -2507,6 +2564,88 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FollowedMatchList"];
                 };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getPushKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The server's public VAPID key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushKey"];
+                };
+            };
+            /** @description The server sends no push notifications */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    turnPushOn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscription"];
+            };
+        };
+        responses: {
+            /** @description On */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Not a subscription of a known push service, or the threshold is out of range */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    turnPushOff: {
+        parameters: {
+            query: {
+                endpoint: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Off */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["Unauthorized"];
         };

@@ -6,6 +6,7 @@ import MobileNavBar from './layout/MobileNavBar.vue'
 import TabBar from './layout/TabBar.vue'
 import { useBackdrop, useScrolledPast } from './layout/navigation'
 import CompetitionBackdrop from '@/features/league/ui/CompetitionBackdrop.vue'
+import { usePush } from '@/features/notifications/usePush'
 import ToastHost from '@/shared/toast/ToastHost.vue'
 import { useSessionStore } from '@/stores/session'
 
@@ -22,6 +23,9 @@ const onArt = computed(() => art.value !== null && !scrolled.value)
 
 // The kept access token has likely expired since the last visit: get a new one
 void useSessionStore().check()
+
+// Here for every page: signing out anywhere ends this browser's notifications
+usePush()
 </script>
 
 <template>

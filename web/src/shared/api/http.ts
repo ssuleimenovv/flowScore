@@ -36,13 +36,20 @@ export function apiPost<T>(path: string, body: unknown, signal?: AbortSignal): P
   })
 }
 
-// PUT or DELETE with no body, for what the signed-in user follows: the URL
-// says it all, and the answer is 204
-export function apiSend(method: 'PUT' | 'DELETE', path: string, token: string): Promise<void> {
-  return request<void>(path, {
-    method,
-    headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-  })
+// PUT or DELETE for what the signed-in user keeps; the answer is 204. Mostly
+// the URL says it all and there is no body
+export function apiSend(
+  method: 'PUT' | 'DELETE',
+  path: string,
+  token: string,
+  body?: unknown,
+): Promise<void> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    Authorization: `Bearer ${token}`,
+  }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  return request<void>(path, { method, headers, body: JSON.stringify(body) })
 }
 
 async function request<T>(path: string, init: RequestInit): Promise<T> {

@@ -51,3 +51,20 @@ func (s *Sessions) EndAll(ctx context.Context, userID string) error {
 	_, err := s.Pool.Exec(ctx, `DELETE FROM sessions WHERE user_id = $1`, userID)
 	return err
 }
+
+// EndOthers signs the user out everywhere but the device of this session. A
+// session already gone signs no one out.
+func (s *Sessions) EndOthers(ctx context.Context, hash string) error {
+	_, err := s.Pool.Exec(ctx, `
+		DELETE FROM sessions WHERE token_hash <> $1 AND user_id = (
+			SELECT user_id FROM sessions WHERE token_hash = $1 AND expires_at > now())`, hash)
+	return err
+}
+
+// Count is on how many devices the user is signed in.
+func (s *Sessions) Count(ctx context.Context, userID string) (int, error) {
+	var n int
+	err := s.Pool.QueryRow(ctx, `
+		SELECT count(*) FROM sessions WHERE user_id = $1 AND expires_at > now()`, userID).Scan(&n)
+	return n, err
+}

@@ -95,7 +95,22 @@ func (u *Users) MarkVerified(ctx context.Context, id string) error {
 // code from the email, so the email is confirmed too.
 func (u *Users) SetPassword(ctx context.Context, id, hash string) error {
 	_, err := u.Pool.Exec(ctx, `
-		UPDATE users SET password_hash = $2, email_verified_at = coalesce(email_verified_at, now())
+		UPDATE users SET password_hash = $2, password_changed_at = now(),
+			email_verified_at = coalesce(email_verified_at, now())
 		WHERE id = $1`, id, hash)
+	return err
+}
+
+// PasswordChangedAt is when SetPassword was last called for the user; nil if
+// the password is still the one they signed up with.
+func (u *Users) PasswordChangedAt(ctx context.Context, id string) (*time.Time, error) {
+	var at *time.Time
+	err := u.Pool.QueryRow(ctx, `SELECT password_changed_at FROM users WHERE id = $1`, id).Scan(&at)
+	return at, err
+}
+
+// Rename gives the user a new name.
+func (u *Users) Rename(ctx context.Context, id, name string) error {
+	_, err := u.Pool.Exec(ctx, `UPDATE users SET name = $2 WHERE id = $1`, id, name)
 	return err
 }

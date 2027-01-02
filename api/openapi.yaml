@@ -766,7 +766,118 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /auth/logout-others:
+    post:
+      tags: [auth]
+      operationId: logoutOthers
+      summary: Sign out every device but this one
+      description: |
+        Needs no access token. The other devices may go on for up to 15
+        minutes, until their access tokens run out.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Refresh'
+      responses:
+        '204':
+          description: Only this device is signed in
+        '400':
+          description: Not a JSON body
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /me/security:
+    get:
+      tags: [auth]
+      operationId: getSecurity
+      summary: Where the user is signed in and how old the password is
+      responses:
+        '200':
+          description: For the settings page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Security'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /me/password:
+    post:
+      tags: [auth]
+      operationId: changePassword
+      summary: Change the password and sign out every other device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password, newPassword]
+              properties:
+                password:
+                  type: string
+                  description: The one in use
+                newPassword:
+                  type: string
+                  description: At least 8 characters, one of them a digit
+      responses:
+        '200':
+          description: A new session for this device
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The password in use is wrong
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: The new password is too weak
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /me:
+    put:
+      tags: [auth]
+      operationId: rename
+      summary: Change the name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  maxLength: 60
+      responses:
+        '200':
+          description: The user with the new name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: The name is empty or too long
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     get:
       tags: [auth]
       operationId: me
@@ -2539,6 +2650,18 @@ components:
             after its last use, and stays the same when used.
         user:
           $ref: '#/components/schemas/User'
+
+    Security:
+      type: object
+      required: [sessions, passwordChangedAt]
+      properties:
+        sessions:
+          type: integer
+          description: On how many devices the user is signed in
+        passwordChangedAt:
+          type: [string, 'null']
+          format: date-time
+          description: null while it is the one from signing up
 
     User:
       type: object

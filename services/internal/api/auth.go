@@ -22,6 +22,8 @@ type Accounts interface {
 	ByID(ctx context.Context, id string) (db.User, error)
 	MarkVerified(ctx context.Context, id string) error
 	SetPassword(ctx context.Context, id, hash string) error
+	PasswordChangedAt(ctx context.Context, id string) (*time.Time, error)
+	Rename(ctx context.Context, id, name string) error
 }
 
 // CodeStore keeps the codes sent by email: db.Codes.
@@ -36,6 +38,8 @@ type SessionStore interface {
 	Extend(ctx context.Context, hash string, ttl time.Duration) (string, error)
 	End(ctx context.Context, hash string) error
 	EndAll(ctx context.Context, userID string) error
+	EndOthers(ctx context.Context, hash string) error
+	Count(ctx context.Context, userID string) (int, error)
 }
 
 // Auth is signing up and in: the users, the email codes and the way they
@@ -69,6 +73,7 @@ func (a Auth) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/auth/refresh", a.refresh)
 	mux.HandleFunc("POST /api/v1/auth/logout", a.logout)
 	mux.HandleFunc("GET /api/v1/me", signedIn(a.Tokens, a.me))
+	a.registerAccount(mux)
 }
 
 type user struct {
